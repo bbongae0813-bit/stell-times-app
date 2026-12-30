@@ -37,7 +37,8 @@ jobs:
       - name: Build MSI installer (WiX)
         shell: pwsh
         run: |
-          wix build installer\StellTimes.wxs -arch x64 -o dist\StellTimes-1.1.0.msi
+          # WiX v7은 빌드 전에 OSMF EULA 수락이 필요합니다 (없으면 WIX7015). 무료·비영리 사용은 요금 없음.
+          wix build installer\StellTimes.wxs -arch x64 -o dist\StellTimes-1.1.0.msi -acceptEula wix7
       - name: Verify build outputs
         shell: pwsh
         run: |
