@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bbongae0813-bit.github.io/stell-times-app/sitemap.xml

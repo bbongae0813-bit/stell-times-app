@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://bbongae0813-bit.github.io/stell-times-app/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://bbongae0813-bit.github.io/stell-times-app/assets/og-image.png</image:loc>
+      <image:title>스텔 타임즈 (STELL TIMES) — 스텔라이브 생방송·공지·일정 윈도우 앱 무료 다운로드</image:title>
+    </image:image>
+  </url>
+</urlset>
