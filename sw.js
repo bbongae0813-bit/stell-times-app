@@ -1,0 +1,71 @@
+/* 스텔 타임즈 서비스 워커
+   - 앱 설치(PWA) 요건을 채우기 위해 페이지 껍데기와 아이콘·manifest 를 캐시한다.
+   - /api/* 요청은 절대 가로채지 않고 항상 네트워크로 통과시킨다(생방송 현황은 늘 최신).
+   - 페이지 이동은 네트워크 우선, 네트워크가 없을 때만 캐시된 껍데기를 보여 준다. */
+const CACHE = 'stell-times-shell-v1';
+const SHELL = [
+  '/',
+  '/manifest.json',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/maskable-192.png',
+  '/icons/maskable-512.png',
+  '/icons/apple-touch-icon.png',
+  '/icons/favicon.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.all(SHELL.map((url) => cache.add(url).catch(() => {})))
+    ).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  let url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;   /* API 는 항상 네트워크로 통과 */
+
+  /* 페이지 이동: 네트워크 우선 → 실패하면 캐시 */
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put('/', copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match('/').then((cached) => cached || caches.match(req)))
+    );
+    return;
+  }
+
+  /* 정적 파일(아이콘 · manifest): 캐시 먼저, 뒤에서 조용히 새 버전으로 갱신 */
+  if (SHELL.indexOf(url.pathname) >= 0 || url.pathname.startsWith('/icons/')) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        const network = fetch(req).then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        }).catch(() => cached);
+        return cached || network;
+      })
+    );
+  }
+});
