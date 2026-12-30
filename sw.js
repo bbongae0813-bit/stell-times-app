@@ -2,7 +2,7 @@
    - 앱 설치(PWA) 요건을 채우기 위해 페이지 껍데기와 아이콘·manifest 를 캐시한다.
    - /api/* 요청은 절대 가로채지 않고 항상 네트워크로 통과시킨다(생방송 현황은 늘 최신).
    - 페이지 이동은 네트워크 우선, 네트워크가 없을 때만 캐시된 껍데기를 보여 준다. */
-const CACHE = 'stell-times-shell-v1';
+const CACHE = 'stell-times-shell-v2';
 const SHELL = [
   '/',
   '/manifest.json',

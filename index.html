@@ -474,7 +474,7 @@ a.ev-row:active{background:var(--surface-2)}
   position:fixed;z-index:60;left:50%;transform:translateX(-50%);
   bottom:calc(10px + env(safe-area-inset-bottom));
   width:min(520px, calc(100vw - 24px));
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;
   padding:6px;border-radius:24px;
   background:var(--bar-bg);border:1px solid var(--hairline-2);box-shadow:var(--shadow);
   -webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
@@ -566,6 +566,58 @@ a.ev-row:active{background:var(--surface-2)}
 .chipbtn.sl-chip{color:var(--accent)}
 .sl-chiplab{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
 @media (min-width: 760px){ .ql-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px} }
+
+/* ── v1.1.0: 진지한 치지직 프필 · 라이브 미리보기 · 🔥 팟클립 ── */
+.avatar{position:relative;overflow:hidden}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.avatar.xs{width:24px;height:24px;font-size:11px}
+.fmeta .avatar.xs{margin-right:-1px}
+
+/* 16:9 썸네일 공통 */
+.thumbbox{position:relative;display:block;overflow:hidden;aspect-ratio:16/9;background:linear-gradient(135deg, var(--t1,#8b6cff), var(--t2,#5b8cff));color:inherit}
+.thumbbox img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.thumbbox .livebadge{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;background:rgba(216,27,96,.94);color:#fff;font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:.08em;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.32)}
+.thumbbox .livebadge .pulse{width:6px;height:6px;background:#fff}
+.thumbbox .thumbview{position:absolute;right:8px;bottom:8px;padding:3px 8px;border-radius:999px;background:rgba(9,9,15,.70);color:#fff;font-size:12px;font-weight:700;line-height:1.2;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.thumbbox .thumbview .num{font-size:15px;margin-right:1px}
+.thumbbox .srcbadge{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:800;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.thumbbox .srcbadge.chzzk{background:rgba(90,61,240,.92);color:#fff}
+.thumbbox .srcbadge.youtube{background:rgba(216,27,96,.90);color:#fff}
+.thumbbox .clipdur{position:absolute;right:8px;bottom:8px;padding:2px 6px;border-radius:7px;background:rgba(9,9,15,.78);color:#fff;font-family:var(--cond);font-size:12.5px;font-weight:600;letter-spacing:.03em;line-height:1.25}
+.air-thumb{margin:-14px -16px 0}
+.lcard-thumb{margin:-16px -16px 0;border-radius:19px 19px 0 0}
+@media (hover: hover){ a.thumbbox:hover img{transform:scale(1.045)} }
+
+/* 팟클립 탭 */
+.clips-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 10px}
+.clips-bar .sec-note{text-align:left}
+.clipgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.clipcard{display:flex;flex-direction:column;overflow:hidden;border-radius:20px;background:var(--surface);border:1px solid var(--hairline);box-shadow:var(--shadow-sm);color:inherit;transition:transform .15s ease, border-color .15s ease}
+.clipcard:active{transform:scale(.99)}
+.clipcard-body{display:flex;flex-direction:column;gap:5px;padding:10px 13px 12px}
+.clipcard-top{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;min-height:22px}
+.ctag{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:800;line-height:1}
+.ctag.mem{background:var(--accent-soft);color:var(--accent)}
+.ctag.src-yt{background:var(--tag-pink-bg);color:var(--tag-pink-ink)}
+.ctag.src-ch{background:var(--tag-violet-bg);color:var(--tag-violet-ink)}
+.clipcard-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;font-weight:800;line-height:1.42;letter-spacing:-.01em;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;min-height:2.84em}
+.clipcard-meta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;font-size:12px;font-weight:600;color:var(--muted)}
+.clipcard-meta .cm-ch{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clipcard-meta b{font-family:var(--cond);font-size:14.5px;font-weight:700;color:var(--ink)}
+.skelcard{border-radius:20px;overflow:hidden;border:1px solid var(--hairline);background:var(--surface)}
+.skel-thumb{aspect-ratio:16/9}
+.skel-line{height:12px;border-radius:7px;margin:11px 13px 0}
+.skel-line.short{width:45%;margin-bottom:13px}
+.skel-thumb,.skel-line{background:linear-gradient(90deg, var(--surface-2) 25%, var(--hairline-2) 37%, var(--surface-2) 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+@media (min-width: 760px){ .clipgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (min-width: 1120px){ .clipgrid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.foot-ver{display:inline-block;margin-right:6px;font-family:var(--cond);font-weight:700;font-size:12.5px;letter-spacing:.04em;color:var(--accent)}
+@media (prefers-reduced-motion: reduce){
+  .thumbbox img,.skel-thumb,.skel-line{transition:none !important;animation:none !important}
+  .clipcard{transition:none !important}
+  .clipcard:active{transform:none !important}
+}
 </style>
 </head>
 <body>
@@ -621,7 +673,7 @@ a.ev-row:active{background:var(--surface-2)}
 <footer class="colophon">
   <div class="wrap">
     <p class="foot-note">스텔 타임즈는 스텔라이브 팬이 만든 뉴스·방송 허브 앱이에요. 새 소식은 화면을 열거나 ‘새로고침’을 누를 때 확인하고, 브라우저 메뉴의 ‘홈 화면에 추가’ 또는 ‘앱 설치’로 진짜 앱처럼 열 수 있어요.</p>
-    <p class="foot-src">소스 · 스텔 DB(치지직 생방송) · teapawt(X) · YouTube RSS · 스텔라이브 공지</p>
+    <p class="foot-src"><span class="foot-ver">v1.1.0</span>소스 · 스텔 DB(치지직 생방송) · teapawt(X) · YouTube RSS · 스텔라이브 공지 · 치지직 공개 API(프로필·방송 미리보기·클립) · YouTube 검색(키리누키)</p>
     <div class="foot-check">
       <span>마지막 확인 <b id="lastcheck">—</b></span>
       <button class="softbtn js-refresh" type="button" data-action="refresh"><svg class="ricon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.8 4.5v5.2h-5.2"/></svg><span class="rlabel">새로고침</span></button>
@@ -680,8 +732,9 @@ var store = {
   sset: function(k, v){ try { sessionStorage.setItem(k, String(v)); } catch (e) {} }
 };
 
-var TABS = ['front','live','news','yt','sched'];
-var TAB_DEFS = [['front','홈'],['live','라이브'],['news','공지·X'],['yt','유튜브'],['sched','일정']];
+var TABS = ['front','live','clips','news','yt','sched'];
+var TAB_DEFS = [['front','홈'],['live','라이브'],['clips','핫클립'],['news','공지·X'],['yt','유튜브'],['sched','일정']];
+var CLIP_PERIODS = [['now','현재'],['day','일간'],['week','주간'],['year','올해']];
 var S = {
   tab: TABS.indexOf(store.sget('stell:tab')) >= 0 ? store.sget('stell:tab') : 'front',
   q: '',
@@ -689,6 +742,7 @@ var S = {
   liveFilter: store.sget('stell:liveFilter') || 'all',
   newsFilter: store.sget('stell:newsFilter') || 'all',
   ytFilter: store.sget('stell:ytFilter') || 'all',
+  clipsPeriod: ['now','day','week','year'].indexOf(store.sget('stell:clipsPeriod')) >= 0 ? store.sget('stell:clipsPeriod') : 'now',
   pinsOnly: store.sget('stell:pinsOnly') === '1',
   offlineOpen: store.sget('stell:offlineOpen') === '1',
   pins: {},      /* key → true */
@@ -702,6 +756,9 @@ var MMAP = {};
 var LIVE_FETCHED_AT = null;
 var lastAutoRefresh = 0;
 var toastTimer = null;
+var CLIPS = {};          /* period → /api/clips 응답 */
+var CLIP_FETCHING = {};  /* period → true (불러오는 중) */
+var CLIP_ERROR = {};     /* period → true (불러오기 실패) */
 
 /* ───────────────────────────── 외부 링크 ─────────────────────────────
    독립 웹앱에서는 카드·제목·버튼이 모두 진짜 <a href target="_blank">로
@@ -749,9 +806,18 @@ function toneStyle(key){
   return '--t1:' + t[0] + ';--t2:' + t[1];
 }
 function initial(m){ var s = String((m && (m.short || m.name)) || '?'); return s.charAt(0); }
+/* 외부 이미지(치지직 프로필/썸네일·유튜브 썸네일)는 로컬 서버 프록시(/api/img)로 불러와
+   EXE 창에서도 확실히 뜨게 한다. 실패하면 onerror 로 img 를 지워 이니셜 배지가 드러난다. */
+function imgProxy(u){ return u ? ('/api/img?url=' + encodeURIComponent(u)) : ''; }
 function avatarHTML(m, cls){
-  return '<span class="avatar' + (cls ? ' ' + cls : '') + '" style="' + toneStyle(m.key) + '" aria-hidden="true">' + esc(initial(m)) + '</span>';
+  var url = m && m.avatar_url;
+  var inner = esc(initial(m));
+  if (url){
+    inner += '<img src="' + esc(imgProxy(url)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">';
+  }
+  return '<span class="avatar' + (cls ? ' ' + cls : '') + '" style="' + toneStyle(m.key) + '" aria-hidden="true">' + inner + '</span>';
 }
+function officialMember(){ return MMAP['stellive'] || null; }
 
 var SVG_PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.7 5.4 6 .9-4.3 4.2 1 6L12 17l-5.4 2.9 1-6L3.3 9.7l6-.9z"/></svg>';
 var SVG_STAR_SM = '<svg class="ico-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.7 5.4 6 .9-4.3 4.2 1 6L12 17l-5.4 2.9 1-6L3.3 9.7l6-.9z"/></svg>';
@@ -760,6 +826,7 @@ var SVG_ARROW_R = '<svg class="ico-arrow" viewBox="0 0 24 24" aria-hidden="true"
 var ICONS = {
   front: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.7 12 4.3l8 6.4"/><path d="M6.5 9.6V19a1 1 0 0 0 1 1h2.9v-4.8h3.2V20h2.9a1 1 0 0 0 1-1V9.6"/></svg>',
   live: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6"/><path d="M15.8 8.2a5.4 5.4 0 0 1 0 7.6"/><path d="M5.4 5.4a9.3 9.3 0 0 0 0 13.2"/><path d="M18.6 5.4a9.3 9.3 0 0 1 0 13.2"/></svg>',
+  clips: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 3.1c.4 2.4-.5 3.9-1.8 5.2-1.4 1.4-2.9 2.9-2.9 5.7a4.9 4.9 0 0 0 9.8.1c0-1.9-.8-3.4-1.9-4.8-.1 1.5-.7 2.5-1.7 3.1.4-3 1.1-6.3-1.5-9.3z"/><path d="M12.1 14.2c.2 1.1-.2 1.8-.8 2.4-.6.6-1 .9-1 1.9a2.1 2.1 0 0 0 4.2 0c0-1-.4-1.7-.9-2.4-.2.6-.5 1-.9 1.2.1-1.1.2-2.1-.6-3.1z"/></svg>',
   news: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10.5a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5h-15S6 14.5 6 10.5z"/><path d="M10 19.2a2.1 2.1 0 0 0 4 0"/></svg>',
   yt: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="4"/><path d="M10.2 9.4v5.2l4.6-2.6z" fill="currentColor" stroke="none"/></svg>',
   sched: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.8" y="5.4" width="16.4" height="14.6" rx="3.4"/><path d="M8 3.2v4M16 3.2v4M3.8 10h16.4"/><path d="M8.2 14h2.2M13.6 14h2.2M8.2 17.2h2.2"/></svg>'
@@ -936,11 +1003,23 @@ function ddayTile(e){
 }
 
 /* 라이브 카드 · 캐러셀 카드 */
+/* 방송 중인 채널의 16:9 실시간 미리보기(치지직 live-detail 썸네일).
+   링크 카드 안(airCard)에서는 겹침을 피하려고 span 으로 그린다. */
+function liveThumb(i, m, cls, tag){
+  var url = i.live_thumbnail_url;
+  if (!url) return '';
+  var inner = '<img src="' + esc(imgProxy(url)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' +
+    '<span class="livebadge"><i class="pulse"></i>LIVE</span>' +
+    '<span class="thumbview"><b class="num">' + num(i.concurrent_count || i.viewers) + '</b>명</span>';
+  var linkUrl = isHttpUrl(i.url) ? i.url : urlOf('live:' + m.key);
+  if (tag === 'span') return '<span class="thumbbox ' + (cls || '') + '">' + inner + '</span>';
+  return '<a class="thumbbox ' + (cls || '') + '" href="' + esc(linkUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(m.name) + ' 방송 미리보기 · 치지직에서 열기">' + inner + '</a>';
+}
 function airCard(i){
   var m = i.m, rid = liveReadId(i), nw = rid && isNew(i.opened_at, rid);
   var pinned = !!S.pins[m.key];
   var cat = catLabel(i.category);
-  var inner =
+  var inner = liveThumb(i, m, 'air-thumb', 'span') +
       '<span class="air-top">' + avatarHTML(m) +
         '<span class="air-who"><span class="air-name">' + esc(m.short) + (nw ? ' <span class="new">NEW</span>' : '') + '</span>' +
         '<span class="air-sub">' + esc(genText(m)) + '</span></span>' +
@@ -959,6 +1038,7 @@ function liveCard(i){
   var cat = catLabel(i.category), pinned = !!S.pins[m.key];
   var linkUrl = isHttpUrl(i.url) ? i.url : urlOf('live:' + m.key);
   return '<article class="lcard" style="' + toneStyle(m.key) + '">' +
+    liveThumb(i, m, 'lcard-thumb') +
     '<div class="lcard-head">' + avatarHTML(m) +
       '<div class="lcard-who"><div class="lcard-name">' + esc(m.name) + (nw ? ' <span class="new">NEW</span>' : '') + '</div>' +
       '<div class="lcard-gen">' + esc(genText(m)) + '</div></div>' +
@@ -1007,27 +1087,30 @@ function allNewsItems(){
 function feedItem(it){
   var nw = isNew(it.ts, it.id);
   if (it.kind === 'news'){
+    var off = officialMember();
     var title = extLink(it.url, 'ftitle', esc(it.title), ' data-read="' + esc(it.id) + '"');
     return '<article class="fitem' + (nw ? ' is-new' : '') + '">' +
-      '<div class="fmeta"><span class="ftag news">공지</span><time>' + fmtWhen(it.ts) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
+      '<div class="fmeta">' + (off ? avatarHTML(off, 'xs') : '') + '<span class="ftag news">공지</span><time>' + fmtWhen(it.ts) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
       title +
       (it.text ? '<p class="ftext">' + esc(it.text) + '</p>' : '') + '</article>';
   }
   var m = it.member ? MMAP[it.member] : null;
+  var avm = m || officialMember();
   var tag = m ? '<span class="ftag mx">' + esc(m.short) + ' X</span>' : '<span class="ftag x">공식 X</span>';
   var who = m ? ('@' + m.x) : '@StelLive_kr';
   var xbody = esc(it.text) + (isHttpUrl(it.url) ? '<span class="flink-inline">' + esc(who) + '에서 보기</span>' : '');
   return '<article class="fitem' + (nw ? ' is-new' : '') + '">' +
-    '<div class="fmeta">' + tag + '<time>' + fmtWhen(it.ts) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
+    '<div class="fmeta">' + (avm ? avatarHTML(avm, 'xs') : '') + tag + '<time>' + fmtWhen(it.ts) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
     extLink(it.url, 'ftext x', xbody, ' data-read="' + esc(it.id) + '"') + '</article>';
 }
 function videoItem(v){
   var nw = isNew(v.published_at, v.id);
   var m = v.member ? MMAP[v.member] : null;
+  var avm = m || (v.source === 'official' ? officialMember() : null);
   var tag = v.source === 'official' ? '공식 유튜브' : ((m ? m.short : '멤버') + ' 유튜브');
   var title = extLink(v.url, 'ftitle', esc(v.title), ' data-read="' + esc(v.id) + '"');
   return '<article class="fitem' + (nw ? ' is-new' : '') + '">' +
-    '<div class="fmeta"><span class="ftag yt">' + esc(tag) + '</span><time>' + fmtWhen(v.published_at) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
+    '<div class="fmeta">' + (avm ? avatarHTML(avm, 'xs') : '') + '<span class="ftag yt">' + esc(tag) + '</span><time>' + fmtWhen(v.published_at) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
     title +
     (v.channel ? '<div class="fsub">' + esc(v.channel) + '</div>' : '') + '</article>';
 }
@@ -1067,12 +1150,14 @@ function frontNews(){
   return merged.map(function(it){
     var nw = isNew(it.ts, it.id);
     if (it.kind === 'news'){
-      var nInner = '<div class="story-meta"><span class="ftag news">공지</span><time>' + fmtWhen(it.ts) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
+      var offN = officialMember();
+      var nInner = '<div class="story-meta">' + (offN ? avatarHTML(offN, 'xs') : '') + '<span class="ftag news">공지</span><time>' + fmtWhen(it.ts) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
         '<div class="story-title">' + esc(it.title) + '</div>' +
         (it.text ? '<p class="story-ex">' + esc(it.text) + '</p>' : '');
       return extLink(it.url, 'story', nInner, ' data-read="' + esc(it.id) + '"');
     }
-    var xInner = '<div class="story-meta"><span class="ftag x">공식 X</span><time>' + fmtWhen(it.ts) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
+    var offX = officialMember();
+    var xInner = '<div class="story-meta">' + (offX ? avatarHTML(offX, 'xs') : '') + '<span class="ftag x">공식 X</span><time>' + fmtWhen(it.ts) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
       '<div class="story-title x">' + esc(it.text) + '</div>';
     return extLink(it.url, 'story', xInner, ' data-read="' + esc(it.id) + '"');
   }).join('');
@@ -1084,7 +1169,8 @@ function frontVideos(){
     var nw = isNew(v.published_at, v.id);
     var m = v.member ? MMAP[v.member] : null;
     var tag = v.source === 'official' ? '공식' : (m ? m.short : '멤버');
-    var inner = '<div class="story-meta"><span class="ftag yt">' + esc(tag) + '</span><time>' + fmtWhen(v.published_at) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
+    var avm2 = m || officialMember();
+    var inner = '<div class="story-meta">' + (avm2 ? avatarHTML(avm2, 'xs') : '') + '<span class="ftag yt">' + esc(tag) + '</span><time>' + fmtWhen(v.published_at) + '</time>' + (nw ? '<span class="new">NEW</span>' : '') + '</div>' +
       '<div class="story-title">' + esc(v.title) + '</div>';
     return extLink(v.url, 'story', inner, ' data-read="' + esc(v.id) + '"');
   }).join('');
@@ -1175,6 +1261,94 @@ function viewYt(){
   var vids = (DATA.videos || []).filter(function(v){ return S.ytFilter === 'all' || v.source === S.ytFilter; });
   if (!vids.length) return out + '<div class="panel emptybox"><h3>새 영상이 없어요</h3><p>새로고침을 눌러 확인해 보세요.</p></div>';
   return out + '<div class="feed-list">' + vids.map(videoItem).join('') + '</div>';
+}
+
+/* ───────────────────────────── 🔥 핫클립 화면 ───────────────────────────── */
+function clipWhenText(c){
+  if (c.published_text) return c.published_text;
+  if (c.published_at) return fmtWhen(c.published_at, Date.now());
+  return '';
+}
+function clipDurText(d){
+  if (!d) return '';
+  var s = String(d);
+  if (s.indexOf(':') >= 0) return s;
+  var n = Number(s);
+  if (!isFinite(n) || n <= 0) return '';
+  return Math.floor(n / 60) + ':' + pad2(n % 60);
+}
+function clipCard(c){
+  var src = c.source === 'chzzk' ? 'chzzk' : 'youtube';
+  var label = c.source_label || (src === 'chzzk' ? '치지직 클립' : '유튜브 키리누키');
+  var dur = clipDurText(c.duration);
+  var when = clipWhenText(c);
+  var views = c.views ? ('<span><b>' + num(c.views) + '</b>회</span>') : (c.views_text ? '<span>' + esc(c.views_text) + '</span>' : '');
+  var inner =
+    '<span class="thumbbox">' +
+      (c.thumbnail_url ? '<img src="' + esc(imgProxy(c.thumbnail_url)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') +
+      '<span class="srcbadge ' + src + '">' + esc(label) + '</span>' +
+      (dur ? '<span class="clipdur">' + esc(dur) + '</span>' : '') +
+    '</span>' +
+    '<span class="clipcard-body">' +
+      '<span class="clipcard-top">' + (c.member_label ? '<span class="ctag mem">' + esc(c.member_label) + '</span>' : '') + '</span>' +
+      '<span class="clipcard-title">' + esc(c.title) + '</span>' +
+      '<span class="clipcard-meta">' + (c.channel ? '<span class="cm-ch">' + esc(c.channel) + '</span>' : '') + views + (when ? '<span>' + esc(when) + '</span>' : '') + '</span>' +
+    '</span>';
+  if (isHttpUrl(c.url)){
+    return '<a class="clipcard" href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>';
+  }
+  return '<div class="clipcard">' + inner + '</div>';
+}
+function clipSkeleton(n){
+  var one = '<div class="skelcard"><div class="skel-thumb"></div><div class="skel-line"></div><div class="skel-line short"></div></div>';
+  var out = '';
+  for (var i = 0; i < (n || 6); i++) out += one;
+  return '<div class="clipgrid" aria-hidden="true">' + out + '</div>';
+}
+function fetchClips(period, force){
+  if (CLIP_FETCHING[period]) return;
+  CLIP_FETCHING[period] = true;
+  CLIP_ERROR[period] = false;
+  if (S.tab === 'clips' && S.clipsPeriod === period && !S.q.trim()) renderView();
+  fetch('/api/clips?period=' + encodeURIComponent(period) + (force ? '&force=1' : ''), { cache: 'no-store' }).then(function(r){
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r.json();
+  }).then(function(j){
+    CLIPS[period] = j || { period: period, items: [] };
+  }).catch(function(){
+    CLIP_ERROR[period] = true;
+    if (!CLIPS[period]) CLIPS[period] = { period: period, items: [] };
+  }).then(function(){
+    CLIP_FETCHING[period] = false;
+    if (S.tab === 'clips' && S.clipsPeriod === period && !S.q.trim()) renderView();
+  });
+}
+function viewClips(){
+  var p = S.clipsPeriod;
+  var out = '<div class="pagehead"><h2>🔥 핫클립</h2><span class="sec-note">올해 · 현재 · 주간 · 일간 인기 키리누키</span></div>';
+  out += '<div class="chiprow" role="group" aria-label="기간">' + CLIP_PERIODS.map(function(o){
+    return '<button class="chipbtn" type="button" data-clips-period="' + o[0] + '" aria-pressed="' + (p === o[0]) + '">' + o[1] + '</button>';
+  }).join('') + '</div>';
+  var data = CLIPS[p];
+  var busy = !!CLIP_FETCHING[p];
+  var note = '';
+  if (busy) note = '인기 클립을 찾는 중…';
+  else if (data && data.items && data.items.length){
+    note = '유튜브 키리누키 ' + num((data.counts && data.counts.youtube) || 0) + ' · 치지직 클립 ' + num((data.counts && data.counts.chzzk) || 0) + (data.stale ? ' · 이전 자료' : '');
+  }
+  out += '<div class="clips-bar"><span class="sec-note">' + esc(note) + '</span>' +
+    '<button class="softbtn" type="button" data-action="clips-refresh"' + (busy ? ' disabled' : '') + '>' +
+    '<svg class="ricon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.8 4.5v5.2h-5.2"/></svg>새로고침</button></div>';
+  if (!data){
+    if (!CLIP_FETCHING[p]) setTimeout(function(){ fetchClips(p, false); }, 0);
+    return out + clipSkeleton(6);
+  }
+  if (!data.items.length){
+    if (busy) return out + clipSkeleton(4);
+    return out + '<div class="panel emptybox"><h3>지금은 보여드릴 클립이 없어요</h3><p>' + (CLIP_ERROR[p] ? '유튜브·치지직에서 자료를 받지 못했어요. 잠시 뒤 새로고침을 눌러 보세요.' : '기간을 바꾸거나 새로고침을 눌러 보세요.') + '</p></div>';
+  }
+  out += '<div class="clipgrid">' + data.items.map(clipCard).join('') + '</div>';
+  return out;
 }
 
 /* ───────────────────────────── 일정 · 멤버 화면 ───────────────────────────── */
@@ -1301,6 +1475,7 @@ function renderView(){
   var html;
   if (S.q.trim()) html = viewSearch();
   else if (S.tab === 'live') html = viewLive();
+  else if (S.tab === 'clips') html = viewClips();
   else if (S.tab === 'news') html = viewNews();
   else if (S.tab === 'yt') html = viewYt();
   else if (S.tab === 'sched') html = viewSched();
@@ -1320,7 +1495,7 @@ function renderQuickDir(){
     '<div class="ql-grid">' + mem.map(function(m){
       var gen = m.role === 'official' ? '공식' : (m.role === 'ceo' ? '대표' : (m.gen + ' · ' + m.unit));
       var liveUrl = m.chzzk ? ('https://chzzk.naver.com/live/' + m.chzzk) : '';
-      return '<div class="ql-item">' +
+      return '<div class="ql-item">' + avatarHTML(m, 'xs') +
         '<div class="ql-name">' + esc(m.name) + '<span class="ql-gen">' + esc(gen) + '</span></div>' +
         '<div class="ql-links">' + link(liveUrl, '치지직 LIVE') + link(m.url_chzzk, '치지직') + link(m.url_yt, '유튜브') + link(m.url_x, 'X') + '</div>' +
       '</div>';
@@ -1408,6 +1583,12 @@ function setFilter(name, val){
   else if (name === 'newsFilter'){ S.newsFilter = val; store.sset('stell:newsFilter', val); }
   else if (name === 'ytFilter'){ S.ytFilter = val; store.sset('stell:ytFilter', val); }
   renderView();
+}
+function setClipsPeriod(p){
+  if (['now','day','week','year'].indexOf(p) < 0) return;
+  S.clipsPeriod = p; store.sset('stell:clipsPeriod', p);
+  renderView();
+  if (!CLIP_FETCHING[p]) fetchClips(p, false);
 }
 
 function applyLive(live){
@@ -1511,6 +1692,8 @@ function bind(){
     if (tg){ toggleFilter(tg.getAttribute('data-toggle')); return; }
     var chip = t.closest('[data-filter]');
     if (chip){ setFilter(chip.getAttribute('data-filter'), chip.getAttribute('data-val')); return; }
+    var cper = t.closest('[data-clips-period]');
+    if (cper){ setClipsPeriod(cper.getAttribute('data-clips-period')); return; }
     var go = t.closest('[data-go]');
     if (go){ e.preventDefault(); setTab(go.getAttribute('data-go')); return; }
     var act = t.closest('[data-action]');
@@ -1518,6 +1701,9 @@ function bind(){
       var a = act.getAttribute('data-action');
       if (a === 'refresh') doRefresh(false);
       else if (a === 'readall') markAllRead();
+      else if (a === 'clips-refresh'){
+        if (!CLIP_FETCHING[S.clipsPeriod]){ fetchClips(S.clipsPeriod, true); toast('핫클립을 다시 찾고 있어요'); }
+      }
       return;
     }
     var tab = t.closest('[data-tab]');

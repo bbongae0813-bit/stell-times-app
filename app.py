@@ -11,6 +11,7 @@
 캐시는 DATA_DIR 안 SQLite 파일. 앱이 열리기 전 마지막 데이터가 있으면 그것을 쓰고,
 네트워크가 실패하면 오래된 캐시 → 내장 시드 순으로 폴백한다.
 """
+import base64
 import email.utils
 import html
 import json
@@ -21,13 +22,16 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import webbrowser
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timedelta, timezone
 
 import requests
-from flask import Flask, abort, jsonify, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_from_directory
+
+APP_VERSION = "1.1.0"
 
 def _is_frozen():
     """PyInstaller 등으로 묶인 단독 실행 파일 안에서 도는지."""
@@ -88,6 +92,15 @@ DATA_DIR = data_dir()
 DB_PATH = os.path.join(DATA_DIR, "stell_times_cache.sqlite3")
 
 UA = "Mozilla/5.0 (Linux; Android 13; StellTimes/1.0)"
+# 치지직·유튜브 공개 웹 API/검색은 일반 브라우저와 같은 UA 로 요청한다.
+WEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+CHZZK_API = "https://api.chzzk.naver.com"
+CHZZK_HEADERS = {
+    "User-Agent": WEB_UA,
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "ko-KR,ko;q=0.9",
+    "Referer": "https://chzzk.naver.com/",
+}
 LIVE_URL = "https://steldatabase.onrender.com/api/chzzk/batch-live"
 SITE_URL = "https://steldatabase.onrender.com/api/site-data"
 X_RSS = "https://teapawt.org/{handle}/rss"
@@ -101,13 +114,19 @@ TTL = {
     "x:official": 300,
     "yt:official": 300,
     "site": 900,
+    "channels": 43200,     # 치지직 프로필 이미지 12시간 캐시
     "x:m:*": 900,
     "yt:m:*": 900,
 }
 FAIL_RETRY = 75          # 실패한 소스는 이 간격 뒤에만 다시 시도
-LOAD_BUDGET = 5.8        # /api/load 가 네트워크를 기다려 주는 최대 초 (요청 한도 10초)
-LIVE_BUDGET = 4.0
-REFRESH_BUDGET = 6.2
+LOAD_BUDGET = 6.2        # /api/load 가 네트워크를 기다려 주는 최대 초 (요청 한도 10초)
+LIVE_BUDGET = 4.6
+REFRESH_BUDGET = 6.6
+
+# 핫클립/키리누키: 유튜브 검색은 기간별 TTL, 치지직 클립 모음은 공통 10분 TTL
+CLIPS_TTL = {"now": 600, "day": 1800, "week": 7200, "year": 21600}
+CLIP_POOL_TTL = 600
+CLIP_LIMIT = 12          # 기간별 출처(유튜브/치지직) 각각 최대 건수
 
 # ---------------------------------------------------------------- 멤버
 # 치지직 채널 ID · X 핸들 · 유튜브 핸들/채널 ID는 steldatabase.onrender.com/members/<key> 의
@@ -172,6 +191,17 @@ def _public(m):
 
 
 MEMBERS_OUT = [_public(m) for m in ENTITIES]
+
+
+def _public_members(rows=None):
+    """멤버 목록에 치지직 프로필 이미지(avatar_url)를 붙여 돌려준다."""
+    av = _avatar_map(rows)
+    out = []
+    for m in ENTITIES:
+        p = _public(m)
+        p["avatar_url"] = av.get(m["key"]) or None
+        out.append(p)
+    return out
 
 # ---------------------------------------------------------------- 다가오는 일정
 BUILTIN_EVENTS = [
@@ -346,6 +376,20 @@ def _get(url, timeout=5.0):
 
 
 # ---------------------------------------------------------------- 소스 가져오기
+def _chzzk_live_detail(cid):
+    """치지직 공개 API — 방송 중인 채널의 실시간 방송 정보(썸네일·제목·시청자·카테고리)."""
+    r = requests.get(
+        "%s/service/v2/channels/%s/live-detail" % (CHZZK_API, cid),
+        headers=CHZZK_HEADERS, timeout=(2.5, 3.5),
+    )
+    r.raise_for_status()
+    j = r.json()
+    c = j.get("content") if isinstance(j, dict) else None
+    if not isinstance(c, dict):
+        raise ValueError("live-detail 응답이 비어 있어요")
+    return c
+
+
 def fetch_live():
     raw = _get(LIVE_URL, timeout=4.5).json()
     if not isinstance(raw, dict) or not raw:
@@ -372,8 +416,93 @@ def fetch_live():
             items[ent["key"]] = {"live": False}
     if found == 0:
         raise ValueError("아는 멤버가 없어요")
+
+    # 방송 중인 채널은 치지직 live-detail 로 실시간 미리보기(썸네일 템플릿)와
+    # 정확한 시청자 수·카테고리·라이브 ID 를 병렬로 덧붙인다. 실패한 채널은 미리보기 없이 둔다.
+    live_keys = [k for k, it in items.items() if it.get("live")]
+    if live_keys:
+        ex = ThreadPoolExecutor(max_workers=min(8, len(live_keys)))
+        futs = {ex.submit(_chzzk_live_detail, items[k]["channel_id"]): k for k in live_keys}
+        done, not_done = wait(list(futs.keys()), timeout=2.6)
+        for f in done:
+            k = futs[f]
+            try:
+                c = f.result()
+            except Exception:
+                continue
+            it = items[k]
+            if c.get("status") and c.get("status") != "OPEN":
+                continue
+            img = (c.get("liveImageUrl") or "").strip()
+            if img:
+                img = img.replace("{type}", "640")
+            if not img:
+                img = (c.get("defaultThumbnailImageUrl") or "").strip() or None
+            if c.get("liveTitle"):
+                it["title"] = str(c.get("liveTitle")).strip()[:150]
+            if c.get("liveCategoryValue"):
+                it["category"] = str(c.get("liveCategoryValue")).strip()[:40]
+            if c.get("liveId"):
+                it["live_id"] = str(c.get("liveId"))
+                it["url"] = "https://chzzk.naver.com/live/" + str(c.get("liveId"))
+            it["live_thumbnail_url"] = img
+            it["concurrent_count"] = int(c.get("concurrentUserCount") or it.get("viewers") or 0)
+            if isinstance(c.get("tags"), list):
+                it["tags"] = [str(t)[:20] for t in c.get("tags")[:5]]
+        for f in not_done:
+            f.cancel()
+        ex.shutdown(wait=False, cancel_futures=True)
     return {"items": items}
 
+
+def _chzzk_channel(cid):
+    r = requests.get(
+        "%s/service/v1/channels/%s" % (CHZZK_API, cid),
+        headers=CHZZK_HEADERS, timeout=(2.5, 4.0),
+    )
+    r.raise_for_status()
+    j = r.json()
+    c = j.get("content") if isinstance(j, dict) else None
+    if not isinstance(c, dict):
+        raise ValueError("channel 응답이 비어 있어요")
+    return (c.get("channelImageUrl") or "").strip()
+
+
+def fetch_channels():
+    """16개 채널(멤버 14 + 대표 + 공식)의 진짜 치지직 프로필 이미지 URL."""
+    prev = _read_cache("channels")
+    old = {}
+    if prev and prev.get("payload"):
+        try:
+            old = json.loads(prev["payload"])
+        except Exception:
+            old = {}
+    ents = [e for e in ENTITIES if e.get("chzzk")]
+    ex = ThreadPoolExecutor(max_workers=8)
+    futs = {ex.submit(_chzzk_channel, e["chzzk"]): e for e in ents}
+    done, not_done = wait(list(futs.keys()), timeout=5.0)
+    out = {}
+    ok = 0
+    for f in done:
+        e = futs[f]
+        try:
+            url = f.result()
+        except Exception:
+            url = ""
+        if url:
+            out[e["key"]] = url
+            ok += 1
+        elif isinstance(old, dict) and old.get(e["key"]):
+            out[e["key"]] = old[e["key"]]  # 이번에 실패한 채널은 이전 이미지 유지
+    for f in not_done:
+        f.cancel()
+        e = futs[f]
+        if isinstance(old, dict) and old.get(e["key"]):
+            out[e["key"]] = old[e["key"]]
+    ex.shutdown(wait=False, cancel_futures=True)
+    if ok == 0:
+        raise ValueError("치지직 프로필 이미지를 하나도 가져오지 못했어요")
+    return out
 
 def fetch_x(handle, source, member_key, limit):
     r = _get(X_RSS.format(handle=handle), timeout=5.0)
@@ -501,6 +630,7 @@ def _specs():
         "x:official": (lambda: fetch_x(OFFICIAL_X, "official", None, 12), TTL["x:official"]),
         "yt:official": (lambda: fetch_yt(OFFICIAL_YT_ID, "official", None, 12), TTL["yt:official"]),
         "site": (fetch_site, TTL["site"]),
+        "channels": (fetch_channels, TTL["channels"]),
     }
     for m in MEMBERS:
         k = m["key"]
@@ -583,6 +713,18 @@ def _has_seed(name):
 
 
 # ---------------------------------------------------------------- 응답 만들기
+def _avatar_map(rows=None):
+    rows = rows if rows is not None else _read_all()
+    row = rows.get("channels")
+    if not row or not row.get("payload"):
+        return {}
+    try:
+        d = json.loads(row["payload"])
+    except Exception:
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
 def _live_block(rows):
     row = rows.get("live")
     raw = None
@@ -593,6 +735,7 @@ def _live_block(rows):
             raw = None
     if not isinstance(raw, dict) or not isinstance(raw.get("items"), dict):
         return {"available": False, "items": []}
+    av = _avatar_map(rows)
     items = []
     for ent in ENTITIES:
         v = raw["items"].get(ent["key"])
@@ -606,9 +749,14 @@ def _live_block(rows):
                 "viewers": int(v.get("viewers") or 0),
                 "opened_at": v.get("opened_at") or None,
                 "url": v.get("url") or ("https://chzzk.naver.com/live/" + ent["chzzk"]),
+                "live_id": v.get("live_id") or "",
+                "live_thumbnail_url": v.get("live_thumbnail_url") or None,
+                "concurrent_count": int(v.get("concurrent_count") or v.get("viewers") or 0),
+                "tags": v.get("tags") or [],
+                "avatar_url": av.get(ent["key"]) or None,
             })
         else:
-            items.append({"key": ent["key"], "live": False})
+            items.append({"key": ent["key"], "live": False, "avatar_url": av.get(ent["key"]) or None})
     return {"available": True, "items": items}
 
 
@@ -672,7 +820,9 @@ def build_payload():
     events.sort(key=lambda e: (e.get("start") or "", e.get("id") or ""))
 
     return {
-        "members": MEMBERS_OUT,
+        "version": APP_VERSION,
+        "members": _public_members(rows),
+        "avatars": _avatar_map(rows),
         "live": live,
         "news": news,
         "x": x_all,
@@ -691,6 +841,413 @@ def _any_feed_due():
         if _due(name, ttl, rows, now):
             return True
     return False
+
+
+# ---------------------------------------------------------------- 핫클립 / 키리누키
+# 두 출처를 합친다.
+#  · 유튜브 검색(ytInitialData) — 스텔라이브 키리누키/클립을 기간별(조회수순)으로
+#  · 치지직 공개 클립 API(/service/v1/channels/{id}/clips) — 15개 채널(멤버 14+강지)의 최근/인기 클립
+YT_CLIP_QUERIES = ["스텔라이브 키리누키", "스텔라이브 클립"]
+# 유튜브 sp: 정렬=조회수(3) + 업로드 기간(now=전체, day=오늘 2, week=이번 주 3, year=올해 5) + 영상만
+YT_CLIP_UPLOAD = {"now": None, "day": 2, "week": 3, "year": 5}
+
+
+def _pb_varint(n):
+    out = b""
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        if n:
+            out += bytes([b | 0x80])
+        else:
+            return out + bytes([b])
+
+
+def _yt_sp(period):
+    inner = b""
+    up = YT_CLIP_UPLOAD.get(period)
+    if up:
+        inner += _pb_varint(1 << 3) + _pb_varint(up)
+    inner += _pb_varint(2 << 3) + _pb_varint(1)
+    raw = _pb_varint(1 << 3) + _pb_varint(3)
+    raw += _pb_varint((2 << 3) | 2) + _pb_varint(len(inner)) + inner
+    return base64.b64encode(raw).decode().rstrip("=")
+
+
+def _parse_count(text):
+    """'조회수 167,980회' / '1.2만회' → 정수."""
+    s = (text or "").replace(",", "")
+    m = re.search(r"([\d.]+)\s*(억|만|천)?", s)
+    if not m:
+        return 0
+    try:
+        n = float(m.group(1))
+    except ValueError:
+        return 0
+    unit = m.group(2)
+    if unit == "억":
+        n *= 100000000
+    elif unit == "만":
+        n *= 10000
+    elif unit == "천":
+        n *= 1000
+    return int(n)
+
+
+def _rel_to_ms(text, now_ms):
+    t = text or ""
+    m = re.search(r"(\d+)\s*(초|분|시간|일|주|개월|년)\s*전", t)
+    if m:
+        n = int(m.group(1))
+        mult = {"초": 1000, "분": 60000, "시간": 3600000, "일": 86400000, "주": 604800000,
+                "개월": 2592000000, "년": 31536000000}[m.group(2)]
+        return now_ms - n * mult
+    m = re.search(r"(\d+)\s*(second|minute|hour|day|week|month|year)s?\s+ago", t, re.I)
+    if m:
+        n = int(m.group(1))
+        mult = {"second": 1000, "minute": 60000, "hour": 3600000, "day": 86400000, "week": 604800000,
+                "month": 2592000000, "year": 31536000000}[m.group(2).lower()]
+        return now_ms - n * mult
+    return None
+
+
+def _tag_member(text):
+    t = text or ""
+    for m in MEMBERS:
+        if m["name"] and m["name"] in t:
+            return m["key"], m["short"]
+    for m in MEMBERS:
+        sh = m["short"]
+        if sh and len(sh) >= 2 and sh in t:
+            return m["key"], sh
+    for e in ENTITIES_EXTRA:
+        if e["name"] and e["name"] in t:
+            return e["key"], e["short"]
+    return None, None
+
+
+def _yt_relevant(text):
+    t = (text or "").lower()
+    for kw in ("스텔", "stellive", "everys", "universe", "clich", "abyss", "강지"):
+        if kw in t:
+            return True
+    for m in MEMBERS:
+        if m["name"] and m["name"] in t:
+            return True
+        sh = m["short"]
+        if sh and len(sh) >= 2 and sh in t:
+            return True
+    return False
+
+
+def _parse_yt_search(html_text, now_ms):
+    m = re.search(r"var ytInitialData = (\{.*?\});</script>", html_text, re.S)
+    if not m:
+        return []
+    try:
+        data = json.loads(m.group(1))
+    except Exception:
+        return []
+    out = []
+    stack = [data]
+    while stack:
+        o = stack.pop()
+        if isinstance(o, dict):
+            v = o.get("videoRenderer")
+            if isinstance(v, dict):
+                try:
+                    vid = str(v.get("videoId") or "")
+                    title = "".join(r.get("text", "") for r in ((v.get("title") or {}).get("runs") or []))
+                    if not title:
+                        title = (v.get("title") or {}).get("simpleText") or ""
+                    ch, ch_id = "", ""
+                    for key in ("ownerText", "longBylineText", "shortBylineText"):
+                        runs = (v.get(key) or {}).get("runs") or []
+                        if runs and runs[0].get("text"):
+                            ch = runs[0]["text"]
+                            ch_id = ((runs[0].get("navigationEndpoint") or {}).get("browseEndpoint") or {}).get("browseId") or ""
+                            break
+                    vt = v.get("viewCountText") or {}
+                    views_text = vt.get("simpleText") or "".join(r.get("text", "") for r in (vt.get("runs") or []))
+                    pub = (v.get("publishedTimeText") or {}).get("simpleText") or ""
+                    thumbs = (v.get("thumbnail") or {}).get("thumbnails") or []
+                    thumb = (thumbs[-1].get("url") if thumbs else "") or ""
+                    length = (v.get("lengthText") or {}).get("simpleText") or ""
+                    if vid and title:
+                        out.append({"video_id": vid, "title": title.strip(), "channel": ch.strip(), "channel_id": ch_id,
+                                    "views_text": views_text.strip(), "views": _parse_count(views_text),
+                                    "published_text": pub.strip(), "published_at": _rel_to_ms(pub, now_ms),
+                                    "thumb": thumb, "length": length})
+                except Exception:
+                    pass
+                continue
+            for val in o.values():
+                if isinstance(val, (dict, list)):
+                    stack.append(val)
+        elif isinstance(o, list):
+            stack.extend(o)
+    return out
+
+
+def _official_yt_ids():
+    """키리누키 검색에서 빼 둘 공식/멤버 본인 유튜브 채널 ID."""
+    ids = {OFFICIAL_YT_ID}
+    for m in MEMBERS:
+        if m.get("yt_id"):
+            ids.add(m["yt_id"])
+    for e in ENTITIES_EXTRA:
+        if e.get("yt_id"):
+            ids.add(e["yt_id"])
+    return ids
+
+
+def fetch_yt_clips(period):
+    sp = _yt_sp(period)
+    now_ms = int(time.time() * 1000)
+    hdr = {"User-Agent": WEB_UA, "Accept-Language": "ko-KR,ko;q=0.9"}
+    official_ids = _official_yt_ids()
+
+    def one(q):
+        url = "https://www.youtube.com/results?" + urllib.parse.urlencode(
+            {"search_query": q, "sp": sp, "hl": "ko", "gl": "KR"})
+        r = requests.get(url, headers=hdr, timeout=(3.0, 8.0))
+        r.raise_for_status()
+        return _parse_yt_search(r.text, now_ms)
+
+    ex = ThreadPoolExecutor(max_workers=len(YT_CLIP_QUERIES))
+    futs = [ex.submit(one, q) for q in YT_CLIP_QUERIES]
+    rows, errs = [], 0
+    for f in futs:
+        try:
+            rows.extend(f.result())
+        except Exception:
+            errs += 1
+    ex.shutdown(wait=False, cancel_futures=True)
+    if errs >= len(YT_CLIP_QUERIES):
+        raise ValueError("유튜브 검색이 응답하지 않았어요")
+    seen = set()
+    out = []
+    for v in rows:
+        vid = v["video_id"]
+        if vid in seen:
+            continue
+        seen.add(vid)
+        text_all = v["title"] + " " + v["channel"]
+        if not _yt_relevant(text_all):
+            continue
+        # 공식 채널 MV·멤버 본인 채널 영상은 키리누키/핫클립이 아니므로 제외
+        if v.get("channel_id") in official_ids:
+            continue
+        cname = v.get("channel") or ""
+        if "OFFICIAL" in cname.upper() or cname.strip() == "강 지":
+            continue
+        mk, ml = _tag_member(text_all)
+        thumb = v["thumb"] or ("https://i.ytimg.com/vi/%s/hqdefault.jpg" % vid)
+        out.append({
+            "id": "yt:" + vid,
+            "source": "youtube",
+            "source_label": "유튜브 키리누키",
+            "title": _clip(v["title"], 130),
+            "thumbnail_url": thumb,
+            "channel": v["channel"][:60],
+            "member": mk,
+            "member_label": ml,
+            "views": v["views"],
+            "views_text": v["views_text"],
+            "published_text": v["published_text"],
+            "published_at": v["published_at"],
+            "duration": v["length"],
+            "url": "https://www.youtube.com/watch?v=" + vid,
+        })
+    out.sort(key=lambda c: (-(c.get("views") or 0), c.get("id") or ""))
+    return out
+
+
+def _kst_ms(s):
+    s = str(s or "").strip()
+    if not s:
+        return None
+    try:
+        return int(datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=KST).timestamp() * 1000)
+    except Exception:
+        return _iso_ms(s) if re.match(r"^\d{4}-\d{2}-\d{2}T", s) else None
+
+
+def _chzzk_channel_clips(cid, order, size):
+    r = requests.get(
+        "%s/service/v1/channels/%s/clips" % (CHZZK_API, cid),
+        params={"filterType": "ALL", "orderType": order, "size": size},
+        headers=CHZZK_HEADERS, timeout=(2.5, 5.0),
+    )
+    r.raise_for_status()
+    j = r.json()
+    c = j.get("content") if isinstance(j, dict) else None
+    return (c or {}).get("data") or []
+
+
+def fetch_chzzk_clip_pool():
+    """15개 채널(멤버 14 + 강지)의 최근/인기 치지직 클립을 모아 둔 목록."""
+    ents = [e for e in ENTITIES if e.get("chzzk") and e.get("role") != "official"]
+    jobs = []
+    for e in ents:
+        jobs.append((e, "RECENT", 40))
+        jobs.append((e, "POPULAR", 50))
+    ex = ThreadPoolExecutor(max_workers=8)
+    futs = {ex.submit(_chzzk_channel_clips, e["chzzk"], order, size): e for e, order, size in jobs}
+    done, not_done = wait(list(futs.keys()), timeout=7.5)
+    seen = {}
+    errs = 0
+    for f in done:
+        e = futs[f]
+        try:
+            rows = f.result()
+        except Exception:
+            errs += 1
+            continue
+        for c in rows:
+            if not isinstance(c, dict):
+                continue
+            uid = str(c.get("clipUID") or "").strip()
+            title = str(c.get("clipTitle") or "").strip()
+            if not uid or not title or uid in seen:
+                continue
+            created = _kst_ms(c.get("createdDate"))
+            seen[uid] = {
+                "id": "chzzk:" + uid,
+                "source": "chzzk",
+                "source_label": "치지직 클립",
+                "title": _clip(title, 130),
+                "thumbnail_url": str(c.get("thumbnailImageUrl") or "").strip(),
+                "channel": e["name"],
+                "channel_key": e["key"],
+                "member": e["key"],
+                "member_label": e["short"],
+                "views": int(c.get("readCount") or 0),
+                "views_text": "",
+                "published_text": "",
+                "published_at": created,
+                "duration": int(c.get("duration") or 0),
+                "url": "https://chzzk.naver.com/clips/" + uid,
+            }
+    for f in not_done:
+        f.cancel()
+    ex.shutdown(wait=False, cancel_futures=True)
+    if not seen and errs >= len(jobs):
+        raise ValueError("치지직 클립을 가져오지 못했어요")
+    clips = list(seen.values())
+    clips.sort(key=lambda x: (-(x.get("views") or 0), -(x.get("published_at") or 0)))
+    return clips
+
+
+def _cached_source(name, ttl, fn, force=False):
+    """TTL 캐시. 실패 시 이전 성공 payload 가 있으면 (payload, stale=True) 로 폴백."""
+    row = _read_cache(name)
+    now = time.time()
+    payload = None
+    if row and row.get("payload"):
+        try:
+            payload = json.loads(row["payload"])
+        except Exception:
+            payload = None
+    if not force and row and row.get("ok") and payload is not None and now - (row.get("data_at") or 0) < ttl:
+        return payload, False
+    if not force and row and not row.get("ok") and payload is not None and now - (row.get("attempt_at") or 0) < min(ttl, FAIL_RETRY):
+        return payload, True
+    try:
+        data = fn()
+        _write_ok(name, data)
+        return data, False
+    except Exception as e:  # noqa: BLE001
+        _write_fail(name, ("%s: %s" % (type(e).__name__, str(e)))[:160])
+        return payload, True
+
+
+def _chzzk_for_period(pool, period, now_ms):
+    if period == "now":
+        arr = list(pool)
+    elif period == "day":
+        arr = [c for c in pool if (c.get("published_at") or 0) >= now_ms - 86400000]
+    elif period == "week":
+        arr = [c for c in pool if (c.get("published_at") or 0) >= now_ms - 7 * 86400000]
+    else:
+        year_start = int(datetime(datetime.now(KST).year, 1, 1, tzinfo=KST).timestamp() * 1000)
+        arr = [c for c in pool if (c.get("published_at") or 0) >= year_start]
+    arr.sort(key=lambda c: (-(c.get("views") or 0), -(c.get("published_at") or 0)))
+    return arr[:CLIP_LIMIT]
+
+
+def build_clips(period, force=False):
+    now_ms = int(time.time() * 1000)
+    ex = ThreadPoolExecutor(max_workers=2)
+    f_pool = ex.submit(_cached_source, "chzzk:clip_pool", CLIP_POOL_TTL, fetch_chzzk_clip_pool, force)
+    f_yt = ex.submit(_cached_source, "clips:yt:" + period, CLIPS_TTL[period], lambda: fetch_yt_clips(period), force)
+    try:
+        pool, pool_stale = f_pool.result()
+    except Exception:
+        pool, pool_stale = None, True
+    try:
+        yt, yt_stale = f_yt.result()
+    except Exception:
+        yt, yt_stale = None, True
+    ex.shutdown(wait=False, cancel_futures=True)
+    pool = pool if isinstance(pool, list) else []
+    yt = yt if isinstance(yt, list) else []
+    ch = _chzzk_for_period(pool, period, now_ms)
+    yt = yt[:CLIP_LIMIT]
+    items = []
+    for i in range(max(len(yt), len(ch))):
+        if i < len(yt):
+            items.append(yt[i])
+        if i < len(ch):
+            items.append(ch[i])
+    result = {
+        "period": period,
+        "fetched_at": now_ms,
+        "items": items,
+        "counts": {"youtube": len(yt), "chzzk": len(ch), "total": len(items)},
+        "stale": bool((pool_stale and bool(ch)) or (yt_stale and bool(yt))),
+        "cache_ttl_sec": CLIPS_TTL[period],
+        "chzzk_pool_ttl_sec": CLIP_POOL_TTL,
+    }
+    if items:
+        _write_ok("clips:" + period, result)
+        return result
+    # 지금은 둘 다 못 가져왔으면 이전 성공 캐시라도 보여준다
+    row = _read_cache("clips:" + period)
+    if row and row.get("payload"):
+        try:
+            old = json.loads(row["payload"])
+            if isinstance(old, dict) and old.get("items"):
+                old["stale"] = True
+                return old
+        except Exception:
+            pass
+    result["stale"] = True
+    return result
+
+
+# ---------------------------------------------------------------- 이미지 프록시
+# 로컬 EXE(pywebview) 창에서도 치지직 썸네일·프로필·유튜브 썸네일이 확실히 뜨도록
+# 허용된 이미지 호스트(치지직/유튜브 계열)만 대신 받아 준다.
+IMG_ALLOW_HOSTS = {
+    "livecloud-thumb.akamaized.net", "i.ytimg.com", "img.youtube.com",
+    "yt3.ggpht.com", "yt3.googleusercontent.com",
+    "video-phinf.pstatic.net", "nng-phinf.pstatic.net",
+}
+IMG_ALLOW_SUFFIX = (".pstatic.net", ".ytimg.com", ".ggpht.com", ".googleusercontent.com")
+
+
+def _img_allowed(url):
+    try:
+        p = urllib.parse.urlsplit(url)
+    except Exception:
+        return False
+    if p.scheme != "https":
+        return False
+    host = (p.hostname or "").lower()
+    if not host:
+        return False
+    return host in IMG_ALLOW_HOSTS or any(host.endswith(s) for s in IMG_ALLOW_SUFFIX)
 
 
 # ---------------------------------------------------------------- 라우트
@@ -712,6 +1269,39 @@ def api_live():
         feed_stale=_any_feed_due(),
         sources=_summary(states),
     )
+
+
+@app.get("/api/clips")
+def api_clips():
+    period = (request.args.get("period") or "now").strip().lower()
+    if period not in CLIPS_TTL:
+        abort(400)
+    force = (request.args.get("force") or "").strip().lower() in ("1", "true", "yes")
+    return jsonify(build_clips(period, force=force))
+
+
+@app.get("/api/img")
+def api_img():
+    url = (request.args.get("url") or "").strip()
+    if not url or not _img_allowed(url):
+        abort(400)
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    ref = "https://www.youtube.com/" if ("ytimg" in host or "ggpht" in host or "googleusercontent" in host) else "https://chzzk.naver.com/"
+    try:
+        r = requests.get(url, headers={
+            "User-Agent": WEB_UA,
+            "Referer": ref,
+            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        }, timeout=(3.0, 8.0))
+        r.raise_for_status()
+    except Exception:
+        abort(502)
+    ct = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+    if not ct.startswith("image/") or len(r.content) > 8 * 1024 * 1024:
+        abort(502)
+    resp = Response(r.content, mimetype=ct)
+    resp.headers["Cache-Control"] = "public, max-age=1800"
+    return resp
 
 
 @app.route("/api/refresh", methods=["GET", "POST"])
