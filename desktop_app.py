@@ -41,6 +41,42 @@ SERVER_HOST = "127.0.0.1"
 READY_TIMEOUT = 12.0
 LOG_FILE_NAME = "desktop.log"
 
+# ---------------------------------------------------------------- WebView2 경량화
+# webview.start() 전에 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS 환경변수로 넣는 Chromium 플래그.
+# Microsoft WebView2 문서(CreateCoreWebView2EnvironmentWithOptions): 이 환경변수 값이 있으면
+# pywebview 가 넘기는 AdditionalBrowserArguments 뒤에 "덧붙는다". 그래서 pywebview 버전과 상관없이 적용된다.
+#
+# · 배경 통신·자동 구성요소 업데이트·동기화·확장·번역·크래시 리포터 등 숨어서 도는 일을 끈다.
+# · V8 힙 상한 128MB / 디스크·미디어 캐시 상한으로 WebView2 프로세스들의 메모리 상한을 낮춘다.
+# · 렌더링·외부 링크 열기(pywebview 의 target=_blank → 기본 브라우저)에는 영향 없는 플래그만 고름.
+#   (--disable-gpu, --single-process, --disable-renderer-backgrounding 같은 위험한 플래그는 넣지 않음)
+WEBVIEW2_FLAGS = " ".join([
+    "--disable-background-networking",
+    "--disable-background-mode",
+    "--disable-component-update",
+    "--disable-component-extensions-with-background-pages",
+    "--disable-default-apps",
+    "--disable-sync",
+    "--disable-extensions",
+    "--disable-domain-reliability",
+    "--disable-client-side-phishing-detection",
+    "--disable-breakpad",
+    "--metrics-recording-only",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-features=ElasticOverscroll,Translate,OptimizationHints,OptimizationGuideModelDownloading,"
+    "MediaRouter,InterestFeedContentSuggestions,AutofillServerCommunication,msSmartScreenProtection",
+    "--js-flags=--max-old-space-size=128",
+    "--disk-cache-size=20971520",
+    "--media-cache-size=10485760",
+])
+
+
+def _apply_webview2_env():
+    """WebView2 프로세스 플래그를 환경변수로 설정한다(사용자가 이미 지정했으면 그것을 존중)."""
+    os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", WEBVIEW2_FLAGS)
+
+
 log = logging.getLogger("stell-times.desktop")
 
 # 127.0.0.1 확인용 요청은 시스템 프록시 설정을 타지 않게 한다.
@@ -206,6 +242,8 @@ def wait_until_ready(base_url, timeout=READY_TIMEOUT, path="/api/health"):
 # ---------------------------------------------------------------- 데스크톱 창
 def open_window(url, icon_path=None, debug=False, storage_path=None):
     """pywebview 단독 창을 연다. 창이 닫힐 때까지 돌아오지 않는다."""
+    # 창을 만들기 전에 WebView2 플래그를 환경변수에 넣는다.
+    _apply_webview2_env()
     import webview
 
     try:
@@ -281,6 +319,8 @@ def main(argv=None):
         getattr(sys, "frozen", False),
         sys.version.split()[0],
     )
+    _apply_webview2_env()
+    log.info("WebView2 플래그: %s", os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", ""))
 
     server = None
     try:
@@ -293,7 +333,7 @@ def main(argv=None):
         base_url = "http://%s:%d/" % (SERVER_HOST, port)
         threading.Thread(
             target=server.serve_forever,
-            kwargs={"poll_interval": 0.2},
+            kwargs={"poll_interval": 0.5},
             name="stell-times-http",
             daemon=True,
         ).start()

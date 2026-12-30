@@ -29,9 +29,9 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timedelta, timezone
 
 import requests
-from flask import Flask, Response, abort, jsonify, request, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_from_directory, stream_with_context
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 
 def _is_frozen():
     """PyInstaller 등으로 묶인 단독 실행 파일 안에서 도는지."""
@@ -82,6 +82,8 @@ RESOURCE_DIR = BASE_DIR
 ICON_DIR = os.path.join(BASE_DIR, "icons")
 
 app = Flask(__name__)
+# 정적 파일은 1시간 캐시(아이콘 등). index/manifest/sw.js 는 아래 라우트에서 각자 헤더로 덮어쓴다.
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 3600
 try:
     app.json.ensure_ascii = False
 except Exception:  # 아주 오래된 Flask
@@ -106,6 +108,51 @@ SITE_URL = "https://steldatabase.onrender.com/api/site-data"
 X_RSS = "https://teapawt.org/{handle}/rss"
 YT_RSS = "https://www.youtube.com/feeds/videos.xml?channel_id={cid}"
 NEWS_RSS = "https://stellive.me/news/rss"
+
+# 모든 외부 요청이 TCP 연결을 재사용하도록 하나의 Session 을 쓴다(소켓·메모리 절감).
+_HTTP = requests.Session()
+
+# 이미지 프록시가 한 장에 읽어 들일 최대 크기. 이보다 큰 응답은 중단한다.
+IMG_MAX_BYTES = 8 * 1024 * 1024
+# 카드에 표시하는 크기(아바타 24~42px, 16:9 카드 ~350px)에 충분한 해상도만 받아
+# 디코딩 비트맵 메모리를 줄인다. 치지직 pstatic CDN 은 ?type=w<너비> 로 리사이즈를 준다.
+AVATAR_IMG_WIDTH = 160
+CLIP_IMG_WIDTH = 480
+LIVE_IMG_WIDTH = 480
+
+
+def _resize_pstatic(url, width):
+    """치지직 pstatic 이미지 URL 을 지정한 너비의 리사이즈 판으로 바꾼다.
+
+    · 이미지 프록시(같은 오리진)를 거치므로 CORS 문제 없이 그대로 쓸 수 있다.
+    · pstatic 이 아닌 호스트(유튜브 등)는 손대지 않는다.
+    · `{type}` 자리표시자(치지직 liveImageUrl 템플릿)는 숫자로 치환한다.
+    · 이미 `?type=...` 가 있으면 같은 값으로 교체해 중복을 만들지 않는다.
+    """
+    url = (url or "").strip()
+    if not url:
+        return ""
+    if "{type}" in url:
+        return url.replace("{type}", str(int(width)))
+    try:
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    except Exception:
+        return url
+    if "pstatic.net" not in host:
+        return url
+    if re.search(r"[?&]type=", url):
+        return re.sub(r"([?&])type=[^&]*", lambda m: "%stype=w%d" % (m.group(1), int(width)), url)
+    return url + ("&" if "?" in url else "?") + "type=w%d" % int(width)
+
+
+def _strip_type(url):
+    """URL 에서 type 쿼리만 뺀 원본 주소(리사이즈 판이 404 일 때 폴백)."""
+    try:
+        p = urllib.parse.urlsplit(url)
+        q = [(k, v) for k, v in urllib.parse.parse_qsl(p.query, keep_blank_values=True) if k != "type"]
+        return urllib.parse.urlunsplit((p.scheme, p.netloc, p.path, urllib.parse.urlencode(q), p.fragment))
+    except Exception:
+        return url
 
 # ---------------------------------------------------------------- 소스 TTL(초)
 TTL = {
@@ -246,6 +293,11 @@ SEED_YT_OFFICIAL = [
 _INIT = False
 
 
+# 캐시 스키마 버전. 올리면 예전 형식의 핫클립 캐시를 한 번 비운다.
+#  · 2: 치지직 클립 풀을 거대한 JSON 한 덩어리 대신 chzzk_clips 표(필요한 열만)로 저장
+SCHEMA_VERSION = 2
+
+
 def _db():
     global _INIT
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -259,6 +311,30 @@ def _db():
                     "CREATE TABLE IF NOT EXISTS cache ("
                     "name TEXT PRIMARY KEY, data_at REAL, attempt_at REAL, ok INTEGER, error TEXT, payload TEXT)"
                 )
+                # 치지직 클립 1,349개 풀을 필요한 열만 담아 두는 표(메모리에 다 올리지 않는다)
+                con.execute(
+                    "CREATE TABLE IF NOT EXISTS chzzk_clips ("
+                    "id TEXT PRIMARY KEY, member TEXT, member_label TEXT, channel TEXT, title TEXT, "
+                    "thumbnail_url TEXT, views INTEGER, published_at INTEGER, duration INTEGER, url TEXT)"
+                )
+                con.execute("CREATE INDEX IF NOT EXISTS idx_chzzk_clips_hot ON chzzk_clips (views DESC, published_at DESC)")
+                con.execute("CREATE INDEX IF NOT EXISTS idx_chzzk_clips_pub ON chzzk_clips (published_at)")
+                row = con.execute("SELECT payload FROM cache WHERE name = 'schema_version'").fetchone()
+                cur_ver = 0
+                try:
+                    cur_ver = int(row["payload"]) if row and row["payload"] else 0
+                except (TypeError, ValueError):
+                    cur_ver = 0
+                if cur_ver < SCHEMA_VERSION:
+                    # 예전 버전에서 만든 큰 클립 풀 JSON·핫클립 캐시는 버린다(다음 요청 때 새로 채움)
+                    con.execute("DELETE FROM cache WHERE name = 'chzzk:clip_pool' OR name LIKE 'clips:%'")
+                    now = time.time()
+                    con.execute(
+                        "INSERT INTO cache (name, data_at, attempt_at, ok, error, payload) VALUES ('schema_version',?,?,1,NULL,?) "
+                        "ON CONFLICT(name) DO UPDATE SET data_at=excluded.data_at, attempt_at=excluded.attempt_at, "
+                        "ok=1, error=NULL, payload=excluded.payload",
+                        (now, now, str(SCHEMA_VERSION)),
+                    )
                 con.commit()
                 _INIT = True
                 break
@@ -271,6 +347,17 @@ def _read_all():
     try:
         con = _db()
         rows = con.execute("SELECT * FROM cache").fetchall()
+        con.close()
+        return {r["name"]: dict(r) for r in rows}
+    except Exception:
+        return {}
+
+
+def _read_meta():
+    """payload(큰 JSON)를 빼고 캐시 상태만 읽는다. TTL 판정·요약용."""
+    try:
+        con = _db()
+        rows = con.execute("SELECT name, data_at, attempt_at, ok, error, (payload IS NOT NULL AND payload <> '') AS has FROM cache").fetchall()
         con.close()
         return {r["name"]: dict(r) for r in rows}
     except Exception:
@@ -370,7 +457,7 @@ def _iso_ms(s):
 
 
 def _get(url, timeout=5.0):
-    r = requests.get(url, timeout=(3.0, timeout), headers={"User-Agent": UA, "Accept": "*/*"})
+    r = _HTTP.get(url, timeout=(3.0, timeout), headers={"User-Agent": UA, "Accept": "*/*"})
     r.raise_for_status()
     return r
 
@@ -378,7 +465,7 @@ def _get(url, timeout=5.0):
 # ---------------------------------------------------------------- 소스 가져오기
 def _chzzk_live_detail(cid):
     """치지직 공개 API — 방송 중인 채널의 실시간 방송 정보(썸네일·제목·시청자·카테고리)."""
-    r = requests.get(
+    r = _HTTP.get(
         "%s/service/v2/channels/%s/live-detail" % (CHZZK_API, cid),
         headers=CHZZK_HEADERS, timeout=(2.5, 3.5),
     )
@@ -435,9 +522,10 @@ def fetch_live():
                 continue
             img = (c.get("liveImageUrl") or "").strip()
             if img:
-                img = img.replace("{type}", "640")
+                # 카드 크기(16:9 ~350px)에 충분한 480 너비만 받는다(640 → 480: 디코딩 비트맵 약 44% 절감)
+                img = img.replace("{type}", str(LIVE_IMG_WIDTH)) if "{type}" in img else _resize_pstatic(img, LIVE_IMG_WIDTH)
             if not img:
-                img = (c.get("defaultThumbnailImageUrl") or "").strip() or None
+                img = _resize_pstatic((c.get("defaultThumbnailImageUrl") or "").strip(), LIVE_IMG_WIDTH) or None
             if c.get("liveTitle"):
                 it["title"] = str(c.get("liveTitle")).strip()[:150]
             if c.get("liveCategoryValue"):
@@ -456,7 +544,7 @@ def fetch_live():
 
 
 def _chzzk_channel(cid):
-    r = requests.get(
+    r = _HTTP.get(
         "%s/service/v1/channels/%s" % (CHZZK_API, cid),
         headers=CHZZK_HEADERS, timeout=(2.5, 4.0),
     )
@@ -486,7 +574,8 @@ def fetch_channels():
     for f in done:
         e = futs[f]
         try:
-            url = f.result()
+            # 프로필 원본은 800~1686px(수 MB)도 있어서, 표시 크기(24~42px)에 충분한 160px 판으로 받는다
+            url = _resize_pstatic(f.result(), AVATAR_IMG_WIDTH)
         except Exception:
             url = ""
         if url:
@@ -652,7 +741,7 @@ def _due(name, ttl, rows, now):
 def ensure(force_all=False, budget=LOAD_BUDGET, only=None):
     """필요한 소스만 병렬로 가져온다. 반환: {name: 'live'|'fail'} (이번 호출에서 시도한 것)"""
     specs = _specs()
-    rows = _read_all()
+    rows = _read_meta()
     now = time.time()
     tasks = []
     for name, (fn, ttl) in specs.items():
@@ -685,11 +774,11 @@ def ensure(force_all=False, budget=LOAD_BUDGET, only=None):
 
 
 def _summary(states):
-    rows = _read_all()
+    rows = _read_meta()
     out = {}
     for name in _specs():
         row = rows.get(name)
-        has = bool(row and row.get("payload"))
+        has = bool(row and row.get("has"))
         if name in states and states[name] == "live":
             st = "live"
         elif name in states and states[name] == "fail":
@@ -722,7 +811,10 @@ def _avatar_map(rows=None):
         d = json.loads(row["payload"])
     except Exception:
         return {}
-    return d if isinstance(d, dict) else {}
+    if not isinstance(d, dict):
+        return {}
+    # 예전 캐시(큰 원본 프로필 URL)여도 응답에는 160px 리사이즈 판으로 내보낸다.
+    return {k: _resize_pstatic(v, AVATAR_IMG_WIDTH) for k, v in d.items() if isinstance(v, str) and v}
 
 
 def _live_block(rows):
@@ -832,7 +924,7 @@ def build_payload():
 
 
 def _any_feed_due():
-    rows = _read_all()
+    rows = _read_meta()
     specs = _specs()
     now = time.time()
     for name, (_fn, ttl) in specs.items():
@@ -1010,7 +1102,7 @@ def fetch_yt_clips(period):
     def one(q):
         url = "https://www.youtube.com/results?" + urllib.parse.urlencode(
             {"search_query": q, "sp": sp, "hl": "ko", "gl": "KR"})
-        r = requests.get(url, headers=hdr, timeout=(3.0, 8.0))
+        r = _HTTP.get(url, headers=hdr, timeout=(3.0, 8.0))
         r.raise_for_status()
         return _parse_yt_search(r.text, now_ms)
 
@@ -1042,7 +1134,10 @@ def fetch_yt_clips(period):
         if "OFFICIAL" in cname.upper() or cname.strip() == "강 지":
             continue
         mk, ml = _tag_member(text_all)
-        thumb = v["thumb"] or ("https://i.ytimg.com/vi/%s/hqdefault.jpg" % vid)
+        # 유튜브 검색 썸네일은 hq720(1280x720, 디코딩 약 3.7MB)이라 카드에 쓰기엔 너무 크다.
+        # 서명(sqp) 없는 기본 hqdefault(480x360)로 바꿔 디코딩 메모리를 5분의 1로 줄인다.
+        # 16:9 카드에서 object-fit:cover 가 위아래 레터박스를 정확히 잘라내 480x270 처럼 보인다.
+        thumb = "https://i.ytimg.com/vi/%s/hqdefault.jpg" % urllib.parse.quote(vid, safe="")
         out.append({
             "id": "yt:" + vid,
             "source": "youtube",
@@ -1074,7 +1169,7 @@ def _kst_ms(s):
 
 
 def _chzzk_channel_clips(cid, order, size):
-    r = requests.get(
+    r = _HTTP.get(
         "%s/service/v1/channels/%s/clips" % (CHZZK_API, cid),
         params={"filterType": "ALL", "orderType": order, "size": size},
         headers=CHZZK_HEADERS, timeout=(2.5, 5.0),
@@ -1117,7 +1212,7 @@ def fetch_chzzk_clip_pool():
                 "source": "chzzk",
                 "source_label": "치지직 클립",
                 "title": _clip(title, 130),
-                "thumbnail_url": str(c.get("thumbnailImageUrl") or "").strip(),
+                "thumbnail_url": _resize_pstatic(c.get("thumbnailImageUrl"), CLIP_IMG_WIDTH),
                 "channel": e["name"],
                 "channel_key": e["key"],
                 "member": e["key"],
@@ -1140,59 +1235,150 @@ def fetch_chzzk_clip_pool():
 
 
 def _cached_source(name, ttl, fn, force=False):
-    """TTL 캐시. 실패 시 이전 성공 payload 가 있으면 (payload, stale=True) 로 폴백."""
+    """TTL 캐시. 반환: (payload, stale, fetched). 실패 시 이전 성공 payload 로 폴백."""
     row = _read_cache(name)
     now = time.time()
-    payload = None
+    fresh_ok = bool(row and row.get("ok") and row.get("payload") and not force
+                    and now - (row.get("data_at") or 0) < ttl)
+    retry_wait = bool(row and not row.get("ok") and row.get("payload") and not force
+                      and now - (row.get("attempt_at") or 0) < min(ttl, FAIL_RETRY))
+    if fresh_ok or retry_wait:
+        try:
+            # 신선한 캐시는 payload 한 번만 읽고 끝낸다.
+            return json.loads(row["payload"]), retry_wait, False
+        except Exception:
+            pass
+    old = None
     if row and row.get("payload"):
         try:
-            payload = json.loads(row["payload"])
+            old = json.loads(row["payload"])
         except Exception:
-            payload = None
-    if not force and row and row.get("ok") and payload is not None and now - (row.get("data_at") or 0) < ttl:
-        return payload, False
-    if not force and row and not row.get("ok") and payload is not None and now - (row.get("attempt_at") or 0) < min(ttl, FAIL_RETRY):
-        return payload, True
+            old = None
     try:
         data = fn()
         _write_ok(name, data)
-        return data, False
+        return data, False, True
     except Exception as e:  # noqa: BLE001
         _write_fail(name, ("%s: %s" % (type(e).__name__, str(e)))[:160])
-        return payload, True
+        return old, True, False
 
 
-def _chzzk_for_period(pool, period, now_ms):
-    if period == "now":
-        arr = list(pool)
-    elif period == "day":
-        arr = [c for c in pool if (c.get("published_at") or 0) >= now_ms - 86400000]
+# ── 치지직 클립 풀: SQLite 표(chzzk_clips)에 필요한 열만 저장하고 상위 N건만 뽑는다 ──
+_CHZZK_CLIP_COLS = "id, member, member_label, channel, title, thumbnail_url, views, published_at, duration, url"
+
+
+def _store_chzzk_clips(clips):
+    """치지직 클립 목록을 표에 통째로 새로 쓴다(필요한 열만)."""
+    rows = [
+        (
+            c["id"], c.get("member") or "", c.get("member_label") or "", c.get("channel") or "",
+            c.get("title") or "", c.get("thumbnail_url") or "", int(c.get("views") or 0),
+            int(c.get("published_at") or 0), int(c.get("duration") or 0), c.get("url") or "",
+        )
+        for c in clips
+    ]
+    con = _db()
+    try:
+        con.execute("DELETE FROM chzzk_clips")
+        con.executemany(
+            "INSERT OR REPLACE INTO chzzk_clips (" + _CHZZK_CLIP_COLS + ") VALUES (?,?,?,?,?,?,?,?,?,?)",
+            rows,
+        )
+        con.commit()
+    finally:
+        con.close()
+
+
+def _chzzk_clip_count():
+    try:
+        con = _db()
+        n = con.execute("SELECT COUNT(*) FROM chzzk_clips").fetchone()[0]
+        con.close()
+        return int(n or 0)
+    except Exception:
+        return 0
+
+
+def _ensure_chzzk_pool_table(force=False):
+    """chzzk_clips 표가 신선한지 보고 필요하면 다시 채운다. 반환: (available, stale, fetched)."""
+    row = _read_cache("chzzk:clip_pool")
+    now = time.time()
+    if not force and row and row.get("ok") and row.get("payload") and now - (row.get("data_at") or 0) < CLIP_POOL_TTL:
+        return True, False, False
+    if not force and row and not row.get("ok") and now - (row.get("attempt_at") or 0) < min(CLIP_POOL_TTL, FAIL_RETRY):
+        ok = _chzzk_clip_count() > 0
+        return ok, ok, False
+    try:
+        clips = fetch_chzzk_clip_pool()
+        _store_chzzk_clips(clips)
+        n = len(clips)
+        del clips
+        _write_ok("chzzk:clip_pool", {"count": n})
+        return n > 0, False, True
+    except Exception as e:  # noqa: BLE001
+        _write_fail("chzzk:clip_pool", ("%s: %s" % (type(e).__name__, str(e)))[:160])
+        ok = _chzzk_clip_count() > 0
+        return ok, ok, False
+
+
+def _chzzk_for_period(period, now_ms):
+    """표에서 기간 조건에 맞는 조회수 상위 CLIP_LIMIT 건만 뽑는다(메모리 풀을 안 읽는다)."""
+    if period == "day":
+        floor = now_ms - 86400000
     elif period == "week":
-        arr = [c for c in pool if (c.get("published_at") or 0) >= now_ms - 7 * 86400000]
+        floor = now_ms - 7 * 86400000
+    elif period == "year":
+        floor = int(datetime(datetime.now(KST).year, 1, 1, tzinfo=KST).timestamp() * 1000)
     else:
-        year_start = int(datetime(datetime.now(KST).year, 1, 1, tzinfo=KST).timestamp() * 1000)
-        arr = [c for c in pool if (c.get("published_at") or 0) >= year_start]
-    arr.sort(key=lambda c: (-(c.get("views") or 0), -(c.get("published_at") or 0)))
-    return arr[:CLIP_LIMIT]
+        floor = 0
+    try:
+        con = _db()
+        rows = con.execute(
+            "SELECT " + _CHZZK_CLIP_COLS + " FROM chzzk_clips WHERE published_at >= ? "
+            "ORDER BY views DESC, published_at DESC LIMIT ?",
+            (floor, CLIP_LIMIT),
+        ).fetchall()
+        con.close()
+    except Exception:
+        return []
+    out = []
+    for r in rows:
+        out.append({
+            "id": r["id"],
+            "source": "chzzk",
+            "source_label": "치지직 클립",
+            "title": r["title"],
+            "thumbnail_url": r["thumbnail_url"],
+            "channel": r["channel"],
+            "channel_key": r["member"],
+            "member": r["member"],
+            "member_label": r["member_label"],
+            "views": int(r["views"] or 0),
+            "views_text": "",
+            "published_text": "",
+            "published_at": r["published_at"],
+            "duration": int(r["duration"] or 0),
+            "url": r["url"],
+        })
+    return out
 
 
 def build_clips(period, force=False):
     now_ms = int(time.time() * 1000)
     ex = ThreadPoolExecutor(max_workers=2)
-    f_pool = ex.submit(_cached_source, "chzzk:clip_pool", CLIP_POOL_TTL, fetch_chzzk_clip_pool, force)
+    f_pool = ex.submit(_ensure_chzzk_pool_table, force)
     f_yt = ex.submit(_cached_source, "clips:yt:" + period, CLIPS_TTL[period], lambda: fetch_yt_clips(period), force)
     try:
-        pool, pool_stale = f_pool.result()
+        pool_ok, pool_stale, pool_fetched = f_pool.result()
     except Exception:
-        pool, pool_stale = None, True
+        pool_ok, pool_stale, pool_fetched = False, True, False
     try:
-        yt, yt_stale = f_yt.result()
+        yt, yt_stale, yt_fetched = f_yt.result()
     except Exception:
-        yt, yt_stale = None, True
+        yt, yt_stale, yt_fetched = None, True, False
     ex.shutdown(wait=False, cancel_futures=True)
-    pool = pool if isinstance(pool, list) else []
     yt = yt if isinstance(yt, list) else []
-    ch = _chzzk_for_period(pool, period, now_ms)
+    ch = _chzzk_for_period(period, now_ms) if pool_ok else []
     yt = yt[:CLIP_LIMIT]
     items = []
     for i in range(max(len(yt), len(ch))):
@@ -1210,7 +1396,10 @@ def build_clips(period, force=False):
         "chzzk_pool_ttl_sec": CLIP_POOL_TTL,
     }
     if items:
-        _write_ok("clips:" + period, result)
+        # 실제로 새로 받아온 게 있을 때만 저장한다(캐시로 응답할 땐 DB 쓰기 없음).
+        row = _read_cache("clips:" + period)
+        if (pool_fetched or yt_fetched) or not (row and row.get("ok") and row.get("payload")):
+            _write_ok("clips:" + period, result)
         return result
     # 지금은 둘 다 못 가져왔으면 이전 성공 캐시라도 보여준다
     row = _read_cache("clips:" + period)
@@ -1287,20 +1476,55 @@ def api_img():
         abort(400)
     host = (urllib.parse.urlsplit(url).hostname or "").lower()
     ref = "https://www.youtube.com/" if ("ytimg" in host or "ggpht" in host or "googleusercontent" in host) else "https://chzzk.naver.com/"
+    headers = {
+        "User-Agent": WEB_UA,
+        "Referer": ref,
+        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+    }
+    r = None
     try:
-        r = requests.get(url, headers={
-            "User-Agent": WEB_UA,
-            "Referer": ref,
-            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-        }, timeout=(3.0, 8.0))
+        r = _HTTP.get(url, headers=headers, timeout=(3.0, 8.0), stream=True)
+        # 리사이즈 판(?type=w...)이 없는 이미지는 원본 주소로 한 번만 다시 시도한다.
+        if r.status_code != 200 and re.search(r"[?&]type=w\d+", url):
+            r.close()
+            r = _HTTP.get(_strip_type(url), headers=headers, timeout=(3.0, 8.0), stream=True)
         r.raise_for_status()
     except Exception:
+        if r is not None:
+            r.close()
         abort(502)
     ct = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-    if not ct.startswith("image/") or len(r.content) > 8 * 1024 * 1024:
+    if not ct.startswith("image/"):
+        r.close()
         abort(502)
-    resp = Response(r.content, mimetype=ct)
-    resp.headers["Cache-Control"] = "public, max-age=1800"
+    try:
+        clen = int(r.headers.get("Content-Length") or 0)
+    except ValueError:
+        clen = 0
+    if clen > IMG_MAX_BYTES:
+        r.close()
+        abort(502)
+
+    def _chunks(up):
+        # 응답 전체를 r.content 로 한 번에 읽지 않고 16KB 씩 흘려보낸다(파이썬 메모리 절감).
+        # 8MB 를 넘으면 그 자리에서 끊는다.
+        total = 0
+        try:
+            for chunk in up.iter_content(16 * 1024):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > IMG_MAX_BYTES:
+                    break
+                yield chunk
+        finally:
+            up.close()
+
+    resp = Response(stream_with_context(_chunks(r)), mimetype=ct)
+    # WebView2 가 같은 이미지를 다시 받지 않도록 1시간 캐시한다.
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    if clen:
+        resp.headers["Content-Length"] = str(clen)
     return resp
 
 

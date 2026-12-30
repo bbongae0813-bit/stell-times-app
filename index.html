@@ -71,7 +71,7 @@
   --aurora-1:rgba(124,92,255,.22);
   --aurora-2:rgba(56,189,248,.20);
   --aurora-3:rgba(255,77,125,.16);
-  --bar-bg:rgba(255,255,255,.80);
+  --bar-bg:rgba(249,250,254,.97);
   --pad:16px;
   --sans:'Pretendard', sans-serif;
   --cond:'Barlow Condensed', 'Pretendard', sans-serif;
@@ -110,7 +110,7 @@
     --aurora-1:rgba(124,92,255,.32);
     --aurora-2:rgba(56,189,248,.24);
     --aurora-3:rgba(255,77,125,.20);
-    --bar-bg:rgba(14,15,24,.78);
+    --bar-bg:rgba(11,12,20,.97);
   }
 }
 *{box-sizing:border-box}
@@ -123,9 +123,9 @@ body{
   -webkit-tap-highlight-color:transparent;
   -webkit-font-smoothing:antialiased;
 }
+/* 오로라 배경: radial-gradient 자체가 이미 투명으로 부드럽게 사라지므로 비싼 blur(80px) 패스를 뺐다. */
 body::before,body::after{
   content:""; position:fixed; z-index:0; pointer-events:none; border-radius:50%;
-  filter:blur(80px);
 }
 body::before{width:62vmax;height:62vmax;left:-24vmax;top:-30vmax;background:radial-gradient(circle at 50% 50%, var(--aurora-1), transparent 66%)}
 body::after{width:58vmax;height:58vmax;right:-24vmax;top:16vh;background:radial-gradient(circle at 35% 35%, var(--aurora-3), transparent 62%),radial-gradient(circle at 60% 70%, var(--aurora-2), transparent 62%)}
@@ -139,8 +139,8 @@ time{font:inherit}
 /* ── 앱 탑바 ─────────────────────────────────── */
 .appbar{
   position:sticky; top:0; z-index:50;
+  /* backdrop-filter 는 스크롤할 때마다 뒤 배경을 다시 블러해 GPU·CPU 를 먹는다. 불투명도 높은 단색 바로 대체. */
   background:var(--bar-bg);
-  -webkit-backdrop-filter:blur(18px) saturate(1.35); backdrop-filter:blur(18px) saturate(1.35);
   border-bottom:1px solid var(--hairline);
   padding-top:env(safe-area-inset-top);
 }
@@ -214,7 +214,6 @@ main{position:relative;z-index:1;min-height:56vh;padding-top:8px}
 .subhead em.num{font-family:var(--cond)}
 .panel{
   background:var(--surface);border:1px solid var(--hairline);border-radius:20px;box-shadow:var(--shadow-sm);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
 }
 .infobox{padding:14px 16px;margin-bottom:12px;font-size:14px;line-height:1.6;color:var(--ink-2)}
 .infobox .softbtn{margin-top:8px}
@@ -234,8 +233,10 @@ main{position:relative;z-index:1;min-height:56vh;padding-top:8px}
   font-size:10.5px;font-weight:800;letter-spacing:.05em;line-height:1;
 }
 .tagpill{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:.08em;border:1px solid var(--hairline-2);color:var(--muted);flex:0 0 auto}
-.pulse{width:7px;height:7px;border-radius:50%;background:var(--live);display:inline-block;flex:0 0 auto;animation:pulse 1.6s ease-out infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 var(--live-ring)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+/* 펄스 링: box-shadow 애니메이션(매 프레임 리페인트) 대신 ::after 의 transform·opacity(합성 전용)로 움직여 유휴 CPU 를 줄인다. */
+.pulse{position:relative;width:7px;height:7px;border-radius:50%;background:var(--live);display:inline-block;flex:0 0 auto}
+.pulse::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;opacity:.55;pointer-events:none;animation:pulse 1.8s cubic-bezier(.2,.6,.35,1) infinite;will-change:transform,opacity}
+@keyframes pulse{0%{transform:scale(1);opacity:.6}70%,100%{transform:scale(2.6);opacity:0}}
 .onair{
   display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:999px;
   background:var(--live-soft);color:var(--live-ink);font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:.08em;line-height:1;
@@ -385,7 +386,6 @@ a.ev-row:active{background:var(--surface-2)}
 .lcard{
   display:flex;flex-direction:column;gap:9px;padding:16px;border-radius:20px;
   background:var(--surface);border:1px solid var(--hairline);box-shadow:var(--shadow-sm);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   transition:transform .15s ease, border-color .15s ease;
 }
 .lcard:active{transform:scale(.99)}
@@ -477,7 +477,6 @@ a.ev-row:active{background:var(--surface-2)}
   display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;
   padding:6px;border-radius:24px;
   background:var(--bar-bg);border:1px solid var(--hairline-2);box-shadow:var(--shadow);
-  -webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
 }
 .tabbtn{
   position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:0;color:var(--muted);
@@ -498,8 +497,8 @@ a.ev-row:active{background:var(--surface-2)}
 .toast{
   position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;
   max-width:calc(100vw - 32px);padding:11px 17px;border-radius:999px;
-  background:rgba(24,26,44,.94);color:#f4f5ff;font-size:13px;font-weight:600;line-height:1.45;text-align:center;
-  box-shadow:0 10px 28px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  background:rgba(24,26,44,.97);color:#f4f5ff;font-size:13px;font-weight:600;line-height:1.45;text-align:center;
+  box-shadow:0 10px 28px rgba(0,0,0,.35);
 }
 
 /* ── 넓은 화면 ───────────────────────────────── */
@@ -541,8 +540,10 @@ a.ev-row:active{background:var(--surface-2)}
   .btn-primary:hover{filter:brightness(1.08)}
   .softbtn:hover,.btn-ghost:hover{background:var(--surface-2)}
 }
+/* 창이 숨겨지거나 최소화(document.hidden)되면 모든 애니메이션을 멈춰 유휴 CPU·GPU 를 아낀다. */
+html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play-state:paused !important}
 @media (prefers-reduced-motion: reduce){
-  .pulse,.spinning .ricon,.spinning svg{animation:none !important}
+  .pulse,.pulse::after,.spinning .ricon,.spinning svg{animation:none !important}
   .air-card,.lcard,.fitem,.mcard,.evcard,.dday,.story,.btn-primary,.btn-ghost,.softbtn,.iconbtn,.chipbtn,.pin,.tabbtn,.ev-row,.ask{transition:none !important}
   .air-card:active,.lcard:active,.fitem:active,.mcard:active,.evcard:active,.dday:active,.btn-primary:active,.btn-ghost:active,.softbtn:active,.iconbtn:active,.chipbtn:active,.pin:active{transform:none !important}
 }
@@ -578,7 +579,7 @@ a.ev-row:active{background:var(--surface-2)}
 .thumbbox img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
 .thumbbox .livebadge{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;background:rgba(216,27,96,.94);color:#fff;font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:.08em;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.32)}
 .thumbbox .livebadge .pulse{width:6px;height:6px;background:#fff}
-.thumbbox .thumbview{position:absolute;right:8px;bottom:8px;padding:3px 8px;border-radius:999px;background:rgba(9,9,15,.70);color:#fff;font-size:12px;font-weight:700;line-height:1.2;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.thumbbox .thumbview{position:absolute;right:8px;bottom:8px;padding:3px 8px;border-radius:999px;background:rgba(9,9,15,.84);color:#fff;font-size:12px;font-weight:700;line-height:1.2}
 .thumbbox .thumbview .num{font-size:15px;margin-right:1px}
 .thumbbox .srcbadge{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:800;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .thumbbox .srcbadge.chzzk{background:rgba(90,61,240,.92);color:#fff}
@@ -608,8 +609,9 @@ a.ev-row:active{background:var(--surface-2)}
 .skel-thumb{aspect-ratio:16/9}
 .skel-line{height:12px;border-radius:7px;margin:11px 13px 0}
 .skel-line.short{width:45%;margin-bottom:13px}
-.skel-thumb,.skel-line{background:linear-gradient(90deg, var(--surface-2) 25%, var(--hairline-2) 37%, var(--surface-2) 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite}
-@keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+/* 로딩 스켈레톤: background-position(매 프레임 리페인트) 대신 opacity(합성 전용)로 은은하게 깜빡인다. */
+.skel-thumb,.skel-line{background:linear-gradient(90deg, var(--surface-2) 25%, var(--hairline-2) 37%, var(--surface-2) 63%);animation:shimmer 1.4s ease-in-out infinite}
+@keyframes shimmer{0%,100%{opacity:1}50%{opacity:.55}}
 @media (min-width: 760px){ .clipgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (min-width: 1120px){ .clipgrid{grid-template-columns:repeat(3,minmax(0,1fr))} }
 .foot-ver{display:inline-block;margin-right:6px;font-family:var(--cond);font-weight:700;font-size:12.5px;letter-spacing:.04em;color:var(--accent)}
@@ -673,7 +675,7 @@ a.ev-row:active{background:var(--surface-2)}
 <footer class="colophon">
   <div class="wrap">
     <p class="foot-note">스텔 타임즈는 스텔라이브 팬이 만든 뉴스·방송 허브 앱이에요. 새 소식은 화면을 열거나 ‘새로고침’을 누를 때 확인하고, 브라우저 메뉴의 ‘홈 화면에 추가’ 또는 ‘앱 설치’로 진짜 앱처럼 열 수 있어요.</p>
-    <p class="foot-src"><span class="foot-ver">v1.1.0</span>소스 · 스텔 DB(치지직 생방송) · teapawt(X) · YouTube RSS · 스텔라이브 공지 · 치지직 공개 API(프로필·방송 미리보기·클립) · YouTube 검색(키리누키)</p>
+    <p class="foot-src"><span class="foot-ver">v1.1.1</span>소스 · 스텔 DB(치지직 생방송) · teapawt(X) · YouTube RSS · 스텔라이브 공지 · 치지직 공개 API(프로필·방송 미리보기·클립) · YouTube 검색(키리누키)</p>
     <div class="foot-check">
       <span>마지막 확인 <b id="lastcheck">—</b></span>
       <button class="softbtn js-refresh" type="button" data-action="refresh"><svg class="ricon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.8 4.5v5.2h-5.2"/></svg><span class="rlabel">새로고침</span></button>
@@ -759,6 +761,8 @@ var toastTimer = null;
 var CLIPS = {};          /* period → /api/clips 응답 */
 var CLIP_FETCHING = {};  /* period → true (불러오는 중) */
 var CLIP_ERROR = {};     /* period → true (불러오기 실패) */
+var QUICK_SIG = null;    /* 채널 바로가기(아바타 16장) 다시 그리기 판별용 서명 */
+var countdownTimer = null; /* D-DAY 카운트다운 1초 타이머(필요할 때만 켜와 끈다) */
 
 /* ───────────────────────────── 외부 링크 ─────────────────────────────
    독립 웹앱에서는 카드·제목·버튼이 모두 진짜 <a href target="_blank">로
@@ -813,7 +817,7 @@ function avatarHTML(m, cls){
   var url = m && m.avatar_url;
   var inner = esc(initial(m));
   if (url){
-    inner += '<img src="' + esc(imgProxy(url)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">';
+    inner += '<img src="' + esc(imgProxy(url)) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">';
   }
   return '<span class="avatar' + (cls ? ' ' + cls : '') + '" style="' + toneStyle(m.key) + '" aria-hidden="true">' + inner + '</span>';
 }
@@ -1008,7 +1012,7 @@ function ddayTile(e){
 function liveThumb(i, m, cls, tag){
   var url = i.live_thumbnail_url;
   if (!url) return '';
-  var inner = '<img src="' + esc(imgProxy(url)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' +
+  var inner = '<img src="' + esc(imgProxy(url)) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' +
     '<span class="livebadge"><i class="pulse"></i>LIVE</span>' +
     '<span class="thumbview"><b class="num">' + num(i.concurrent_count || i.viewers) + '</b>명</span>';
   var linkUrl = isHttpUrl(i.url) ? i.url : urlOf('live:' + m.key);
@@ -1285,7 +1289,7 @@ function clipCard(c){
   var views = c.views ? ('<span><b>' + num(c.views) + '</b>회</span>') : (c.views_text ? '<span>' + esc(c.views_text) + '</span>' : '');
   var inner =
     '<span class="thumbbox">' +
-      (c.thumbnail_url ? '<img src="' + esc(imgProxy(c.thumbnail_url)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') +
+      (c.thumbnail_url ? '<img src="' + esc(imgProxy(c.thumbnail_url)) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : '') +
       '<span class="srcbadge ' + src + '">' + esc(label) + '</span>' +
       (dur ? '<span class="clipdur">' + esc(dur) + '</span>' : '') +
     '</span>' +
@@ -1481,14 +1485,32 @@ function renderView(){
   else if (S.tab === 'sched') html = viewSched();
   else html = viewFront();
   v.innerHTML = html;
+  syncCountdown();
 }
 
-/* 하단 채널 바로가기 — 멤버·공식 채널을 실제 링크로 그린다. */
+/* D-DAY 카운트다운은 #ddayCount 가 화면에 있고 창이 보일 때만 1초마다 돌린다(평소엔 타이머 없음). */
+function syncCountdown(){
+  var hidden = false;
+  try { hidden = !!(document.hidden || document.visibilityState === 'hidden'); } catch (e) {}
+  var want = !!$('#ddayCount') && !hidden && typeof setInterval === 'function';
+  if (want && countdownTimer === null){
+    countdownTimer = setInterval(tickCountdown, 1000);
+  } else if (!want && countdownTimer !== null){
+    if (typeof clearInterval === 'function'){ try { clearInterval(countdownTimer); } catch (e) {} }
+    countdownTimer = null;
+  }
+}
+
+/* 하단 채널 바로가기 — 멤버·공식 채널을 실제 링크로 그린다.
+   탭을 바꿀 때마다 아바타 16장을 다시 만들면 이미지 디코딩이 반복되므로 내용이 같으면 그대로 둔다. */
 function renderQuickDir(){
   var box = $('#quicklinks');
   if (!box) return;
   var mem = DATA.members || [];
-  if (!mem.length){ box.innerHTML = ''; return; }
+  if (!mem.length){ if (QUICK_SIG !== ''){ box.innerHTML = ''; QUICK_SIG = null; } return; }
+  var sig = mem.map(function(m){ return m.key + '|' + (m.avatar_url || ''); }).join(',');
+  if (sig === QUICK_SIG) return;
+  QUICK_SIG = sig;
   function link(url, text){ return extLink(url, 'ql-link', esc(text)); }
   var html = '<section class="quicklinks panel" aria-labelledby="qlTitle">' +
     '<div class="ql-head"><h2 id="qlTitle">채널 바로가기</h2><span class="sec-note">멤버 · 공식 채널로 바로 이동</span></div>' +
@@ -1720,7 +1742,12 @@ function bind(){
   }, true);
 
   document.addEventListener('visibilitychange', function(){
-    if (document.visibilityState === 'visible') pingLive();
+    var hidden = false;
+    try { hidden = !!(document.hidden || document.visibilityState === 'hidden'); } catch (e) {}
+    var root = document.documentElement;
+    if (root && root.classList) root.classList.toggle('is-hidden', hidden);
+    syncCountdown();
+    if (!hidden) pingLive();
   });
 }
 
@@ -1736,7 +1763,10 @@ function init(){
   renderAll();
   loadAll();
   pingLive();
-  if (typeof setInterval === 'function') setInterval(tickCountdown, 1000);
+
+  /* 초기 상태 반영: 창이 숨겨진 채로 시작하면(is-hidden) 애니메이션을 바로 멈춘다. */
+  try { document.documentElement.classList.toggle('is-hidden', !!(document.hidden || document.visibilityState === 'hidden')); } catch (e) {}
+  syncCountdown();
 }
 
 init();
