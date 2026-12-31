@@ -1,0 +1,4 @@
+// 스텔 타임즈 안드로이드 웹뷰 래퍼 — 최상위 Gradle 설정
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}

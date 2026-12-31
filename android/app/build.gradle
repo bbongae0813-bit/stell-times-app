@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'kr.stelltimes.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'kr.stelltimes.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 120
+        versionName '1.2.0'
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // 외부 라이브러리 없이 순수 Android SDK(WebView)만 쓴다 — 빌드가 가볍고 빠르다.
+}

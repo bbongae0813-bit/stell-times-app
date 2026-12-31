@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">스텔 타임즈</string>
+    <string name="retry">다시 시도</string>
+    <string name="offline_message">인터넷에 연결되어 있지 않거나\n스텔 타임즈를 불러오지 못했어요.\n연결을 확인한 뒤 다시 시도해 주세요.</string>
+</resources>

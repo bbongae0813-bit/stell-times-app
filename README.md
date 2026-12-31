@@ -2,7 +2,18 @@
 
 스텔라이브 멤버 14명의 **치지직 생방송 현황**, **실시간 방송 미리보기**, **진짜 치지직 프로필**, **🔥 핫클립(키리누키) 추천**, **공식 공지**, **공식·멤버 X**, **공식·멤버 유튜브 새 영상**, **다가오는 일정**을 한곳에서 보는 허브입니다.
 
-> 📱 **안드로이드·아이폰(모바일) 지원 (v1.2.0)** — 무료 클라우드(Render)에 서버를 한 번 올려 https 주소를 만든 뒤, 안드로이드는 크롬 “앱 설치”, 아이폰은 사파리 “공유(□↑) → 홈 화면에 추가”로 진짜 앱처럼 쓸 수 있어요. → [2장 Render 3분 배포](#2-무료-서버rendercom에-올려서-주소-하나로-어디서나-쓰기) · [3장 폰 설치](#3-폰안드로이드아이폰에-앱처럼-설치하기--pwa)
+> 📱 **안드로이드·아이폰(모바일) 지원 (v1.2.0)** — **서버 없이 GitHub Pages**에서 바로 열리는 무료 모바일 웹앱: <https://bbongae0813-bit.github.io/stell-times-app/app/> (데이터는 GitHub Actions가 10분마다 자동 갱신). 안드로이드는 크롬 “앱 설치”, 아이폰은 사파리 “공유(□↑) → 홈 화면에 추가”로 진짜 앱처럼 쓸 수 있어요. → [무료 모바일 웹앱(서버 없음)](#무료-모바일-웹앱서버-없이-github-pages--v120) · [2장 Render 3분 배포](#2-무료-서버rendercom에-올려서-주소-하나로-어디서나-쓰기) · [3장 폰 설치](#3-폰안드로이드아이폰에-앱처럼-설치하기--pwa)
+
+## 무료 모바일 웹앱(서버 없이 GitHub Pages) — v1.2.0
+
+같은 화면(`index.html`)을 정적 JSON 피드로 바꿔 **gh-pages 브랜치의 `/app/`** 에 올린 서버리스 버전입니다. 서버·가입·결제가 필요 없고 데이터는 GitHub Actions가 10분마다 새로 만듭니다.
+
+- **라이브 주소**: <https://bbongae0813-bit.github.io/stell-times-app/app/>
+- `scripts/export_static_feed.py` — 기존 `app.py` 의 수집 함수를 그대로 재사용해 `mobile-site/data/load.json` · `live.json` · `clips-now|day|week|year.json` 을 만듭니다(`static_mode: true`, 이미지는 프록시 없이 공개 CDN 주소 그대로, `?type=w160`/`?type=w480` 유지).
+- `scripts/build_mobile_site.py` — 루트 `index.html` 을 복사해 `/api/*` → `./data/*.json`, `/api/img` → 원본 CDN 주소로 바꾼 모바일용 `mobile-site/` 를 만듭니다. `mobile/manifest.json`(`start_url/scope: /stell-times-app/app/`) · `mobile/sw.js`(캐시 `stell-times-mobile-v1`, 데이터 JSON 은 항상 네트워크 우선) 템플릿을 씁니다.
+- `android/` — `kr.stelltimes.app` 안드로이드 웹뷰 래퍼(Java, 외부 링크는 시스템 브라우저/해당 앱으로). `android/build-android-apk.workflow.yml` 을 `.github/workflows/build-android-apk.yml` 로 복사하면 Actions가 `StellTimes-1.2.0.apk`(debug 서명, 바로 설치 가능)를 만들어 줍니다.
+- `mobile/update-mobile-data.workflow.yml` — `.github/workflows/update-mobile-data.yml` 로 복사하면 매 10분마다 `gh-pages` 의 `app/data/*.json` 만 커밋·푸시합니다(랜딩과 앱 껍데기는 그대로).
+- 직접 갱신: `python scripts/build_mobile_site.py && python scripts/export_static_feed.py --out mobile-site/data` 후 `mobile-site/` 를 gh-pages `app/` 로 복사.
 
 ## v1.2.0 모바일(안드로이드·아이폰) PWA 지원 — 새로 추가
 
