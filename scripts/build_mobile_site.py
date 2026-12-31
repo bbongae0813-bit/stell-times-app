@@ -6,6 +6,7 @@
   · /api/* 호출 → ./data/*.json 정적 파일
   · /api/img?url=... 프록시 → 원본 HTTPS CDN 주소 직접 사용
   · manifest / sw / 아이콘 경로 → ./ 상대 경로
+  · (v1.2.1) 알림 발송·권한 UI → window.StellTimesNative 네이티브 브리지 연결(안드로이드 APK WebView)
 로 바꾼 모바일용 화면을 만든다. mobile/ 안의 manifest.json · sw.js 템플릿과 icons/ 를 복사한다.
 
 사용법:  python scripts/build_mobile_site.py [--out mobile-site]
@@ -223,6 +224,114 @@ REPLACEMENTS = [
     ("doRefresh: LAST_LOAD_AT 기록",
      "    if (j.fetched_at) LIVE_FETCHED_AT = j.fetched_at;\n    lastAutoRefresh = Date.now();",
      "    if (j.fetched_at) LIVE_FETCHED_AT = j.fetched_at;\n    lastAutoRefresh = Date.now();\n    LAST_LOAD_AT = Date.now();"),
+
+    # ── v1.2.1: 안드로이드 앱(WebView) 네이티브 알림 브리지 연결 ─────────────────────
+    #    Android WebView 에는 웹 Notification API 가 없어서, 앱(MainActivity)이 심는
+    #    window.StellTimesNative(isAvailable/hasPermission/requestPermission/showNotification)를
+    #    알림 지원 판별·권한·발송 곳곳에서 먼저 사용하도록 바꾼다.
+    ("알림 지원/권한 판별 → 네이티브 브리지 우선",
+     "function notifSupported(){ return typeof Notification !== 'undefined'; }\n"
+     "function notifPerm(){\n"
+     "  if (!notifSupported()) return 'unsupported';\n"
+     "  try { return Notification.permission || 'default'; } catch (e) { return 'unsupported'; }\n"
+     "}",
+     "/* ── 안드로이드 APK(WebView) 네이티브 알림 브리지 ─────────────────────────────\n"
+     "   Android WebView 에는 웹 Notification API 가 없어서, 앱(MainActivity)이 심는 window.StellTimesNative\n"
+     "   (isAvailable / hasPermission / requestPermission / showNotification)를 대신 쓴다. */\n"
+     "function nativeBridge(){\n"
+     "  try {\n"
+     "    var b = (typeof window !== 'undefined') ? window.StellTimesNative : null;\n"
+     "    if (b && typeof b.isAvailable === 'function' && b.isAvailable()) return b;\n"
+     "  } catch (e) {}\n"
+     "  return null;\n"
+     "}\n"
+     "var NATIVE_PENDING_NOTIF = null;\n"
+     "/* 네이티브 알림 발송. 권한이 없으면 false(권한 요청)를 돌려주고, 허용되는 순간 보여 줄 알림을 기억해 둔다. */\n"
+     "function nativeShowNotif(title, body, url, vibrate){\n"
+     "  var nb = nativeBridge();\n"
+     "  if (!nb) return false;\n"
+     "  try {\n"
+     "    var ok = !!nb.showNotification(title || '스텔 타임즈', body || '', url || '', !!vibrate);\n"
+     "    if (ok){ NATIVE_PENDING_NOTIF = null; return true; }\n"
+     "    if (notifPerm() !== 'granted'){\n"
+     "      /* 권한이 아직 없음 — 허용되는 순간 보여 줄 알림을 기억해 두고 권한을 요청한다 */\n"
+     "      NATIVE_PENDING_NOTIF = { title: title || '스텔 타임즈', body: body || '', url: url || '', vibrate: !!vibrate };\n"
+     "      try { nb.requestPermission(); } catch (e) {}\n"
+     "    } else {\n"
+     "      NATIVE_PENDING_NOTIF = null;\n"
+     "    }\n"
+     "    return false;\n"
+     "  } catch (e) { return false; }\n"
+     "}\n"
+     "/* 네이티브 권한 요청 결과가 오면(MainActivity.onRequestPermissionsResult) UI 를 다시 그리고 대기 중이던 알림을 띄운다 */\n"
+     "window.stellNativePermResult = function(){\n"
+     "  try { syncNotifUI(); } catch (e) {}\n"
+     "  if (NATIVE_PENDING_NOTIF && notifPerm() === 'granted'){\n"
+     "    var p = NATIVE_PENDING_NOTIF;\n"
+     "    NATIVE_PENDING_NOTIF = null;\n"
+     "    nativeShowNotif(p.title, p.body, p.url, p.vibrate);\n"
+     "  }\n"
+     "};\n"
+     "function notifSupported(){ return !!nativeBridge() || typeof Notification !== 'undefined'; }\n"
+     "function notifPerm(){\n"
+     "  var nb = nativeBridge();\n"
+     "  if (nb){\n"
+     "    try { return nb.hasPermission() ? 'granted' : 'default'; } catch (e) { return 'unsupported'; }\n"
+     "  }\n"
+     "  if (!notifSupported()) return 'unsupported';\n"
+     "  try { return Notification.permission || 'default'; } catch (e) { return 'unsupported'; }\n"
+     "}"),
+
+    ("sysNotify → 네이티브 브리지 showNotification",
+     "function sysNotify(a, vibrate){\n"
+     "  if (!notifSupported() || notifPerm() !== 'granted') return false;",
+     "function sysNotify(a, vibrate){\n"
+     "  /* 안드로이드 APK: WebView 에는 Notification API 가 없으므로 네이티브 브리지로 알림을 띄운다(진동 포함) */\n"
+     "  if (nativeBridge()){\n"
+     "    if (notifPerm() !== 'granted') return false;\n"
+     "    var okNative = nativeShowNotif(a.title || '스텔 타임즈', a.body || '', a.url || '', !!vibrate);\n"
+     "    if (okNative) NATIVE_PENDING_NOTIF = null;\n"
+     "    return okNative;\n"
+     "  }\n"
+     "  if (!notifSupported() || notifPerm() !== 'granted') return false;"),
+
+    ("askNotifPermission → 네이티브 권한 요청",
+     "function askNotifPermission(then){\n"
+     "  if (!notifSupported() || typeof Notification.requestPermission !== 'function'){ syncNotifUI(); return; }",
+     "function askNotifPermission(then){\n"
+     "  /* 안드로이드 APK: 네이티브 POST_NOTIFICATIONS 권한 요청 창을 띄운다(결과는 stellNativePermResult 로) */\n"
+     "  var nb = nativeBridge();\n"
+     "  if (nb){\n"
+     "    try { nb.requestPermission(); } catch (e) {}\n"
+     "    syncNotifUI();\n"
+     "    return;\n"
+     "  }\n"
+     "  if (!notifSupported() || typeof Notification.requestPermission !== 'function'){ syncNotifUI(); return; }"),
+
+    ("테스트 알림 → 네이티브 알림+진동 즉시 호출",
+     "  showBanner(a);\n"
+     "  var vib = vibrateAlert(true);\n"
+     "  if (!vib && !prefersReducedMotion()) shakeBanner();\n"
+     "  playAlertSound(true);\n"
+     "  if (notifPerm() === 'granted') sysNotify(a, true);\n"
+     "  else if (notifPerm() === 'default') askNotifPermission(function(){ sysNotify(a, true); });\n"
+     "  syncNotifUI();",
+     "  showBanner(a);\n"
+     "  /* 안드로이드 APK: 테스트 버튼을 누르면 곧바로 네이티브 알림 + 진동을 호출한다.\n"
+     "     (권한이 아직 없으면 권한을 요청하고, 허용되는 순간 같은 알림을 띄운다) */\n"
+     "  if (nativeBridge()){\n"
+     "    var nativeOk = nativeShowNotif(a.title, a.body, a.url, true);\n"
+     "    if (!nativeOk && !prefersReducedMotion()) shakeBanner();\n"
+     "    playAlertSound(true);\n"
+     "    syncNotifUI();\n"
+     "    return;\n"
+     "  }\n"
+     "  var vib = vibrateAlert(true);\n"
+     "  if (!vib && !prefersReducedMotion()) shakeBanner();\n"
+     "  playAlertSound(true);\n"
+     "  if (notifPerm() === 'granted') sysNotify(a, true);\n"
+     "  else if (notifPerm() === 'default') askNotifPermission(function(){ sysNotify(a, true); });\n"
+     "  syncNotifUI();"),
 ]
 
 ICONS = ["icon-192.png", "icon-512.png", "maskable-192.png", "maskable-512.png",

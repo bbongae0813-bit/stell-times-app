@@ -1256,8 +1256,49 @@ function buildAlert(items){
   };
 }
 
-function notifSupported(){ return typeof Notification !== 'undefined'; }
+/* ── 안드로이드 APK(WebView) 네이티브 알림 브리지 ─────────────────────────────
+   Android WebView 에는 웹 Notification API 가 없어서, 앱(MainActivity)이 심는 window.StellTimesNative
+   (isAvailable / hasPermission / requestPermission / showNotification)를 대신 쓴다. */
+function nativeBridge(){
+  try {
+    var b = (typeof window !== 'undefined') ? window.StellTimesNative : null;
+    if (b && typeof b.isAvailable === 'function' && b.isAvailable()) return b;
+  } catch (e) {}
+  return null;
+}
+var NATIVE_PENDING_NOTIF = null;
+/* 네이티브 알림 발송. 권한이 없으면 false(권한 요청)를 돌려주고, 허용되는 순간 보여 줄 알림을 기억해 둔다. */
+function nativeShowNotif(title, body, url, vibrate){
+  var nb = nativeBridge();
+  if (!nb) return false;
+  try {
+    var ok = !!nb.showNotification(title || '스텔 타임즈', body || '', url || '', !!vibrate);
+    if (ok){ NATIVE_PENDING_NOTIF = null; return true; }
+    if (notifPerm() !== 'granted'){
+      /* 권한이 아직 없음 — 허용되는 순간 보여 줄 알림을 기억해 두고 권한을 요청한다 */
+      NATIVE_PENDING_NOTIF = { title: title || '스텔 타임즈', body: body || '', url: url || '', vibrate: !!vibrate };
+      try { nb.requestPermission(); } catch (e) {}
+    } else {
+      NATIVE_PENDING_NOTIF = null;
+    }
+    return false;
+  } catch (e) { return false; }
+}
+/* 네이티브 권한 요청 결과가 오면(MainActivity.onRequestPermissionsResult) UI 를 다시 그리고 대기 중이던 알림을 띄운다 */
+window.stellNativePermResult = function(){
+  try { syncNotifUI(); } catch (e) {}
+  if (NATIVE_PENDING_NOTIF && notifPerm() === 'granted'){
+    var p = NATIVE_PENDING_NOTIF;
+    NATIVE_PENDING_NOTIF = null;
+    nativeShowNotif(p.title, p.body, p.url, p.vibrate);
+  }
+};
+function notifSupported(){ return !!nativeBridge() || typeof Notification !== 'undefined'; }
 function notifPerm(){
+  var nb = nativeBridge();
+  if (nb){
+    try { return nb.hasPermission() ? 'granted' : 'default'; } catch (e) { return 'unsupported'; }
+  }
   if (!notifSupported()) return 'unsupported';
   try { return Notification.permission || 'default'; } catch (e) { return 'unsupported'; }
 }
@@ -1311,6 +1352,13 @@ function prefersReducedMotion(){
 
 /* 시스템 알림: Service Worker showNotification 우선, 실패·미등록이면 new Notification 폴백 */
 function sysNotify(a, vibrate){
+  /* 안드로이드 APK: WebView 에는 Notification API 가 없으므로 네이티브 브리지로 알림을 띄운다(진동 포함) */
+  if (nativeBridge()){
+    if (notifPerm() !== 'granted') return false;
+    var okNative = nativeShowNotif(a.title || '스텔 타임즈', a.body || '', a.url || '', !!vibrate);
+    if (okNative) NATIVE_PENDING_NOTIF = null;
+    return okNative;
+  }
   if (!notifSupported() || notifPerm() !== 'granted') return false;
   var opts = {
     body: a.body || '',
@@ -1467,6 +1515,13 @@ function closeNotifPanel(){
 }
 function toggleNotifPanel(){ if (S.notifOpen) closeNotifPanel(); else openNotifPanel(); }
 function askNotifPermission(then){
+  /* 안드로이드 APK: 네이티브 POST_NOTIFICATIONS 권한 요청 창을 띄운다(결과는 stellNativePermResult 로) */
+  var nb = nativeBridge();
+  if (nb){
+    try { nb.requestPermission(); } catch (e) {}
+    syncNotifUI();
+    return;
+  }
   if (!notifSupported() || typeof Notification.requestPermission !== 'function'){ syncNotifUI(); return; }
   var called = false;
   function done(){
@@ -1490,6 +1545,15 @@ function sendTestAlert(){
     url: '', tab: '', readId: '', tag: 'stell-test'
   };
   showBanner(a);
+  /* 안드로이드 APK: 테스트 버튼을 누르면 곧바로 네이티브 알림 + 진동을 호출한다.
+     (권한이 아직 없으면 권한을 요청하고, 허용되는 순간 같은 알림을 띄운다) */
+  if (nativeBridge()){
+    var nativeOk = nativeShowNotif(a.title, a.body, a.url, true);
+    if (!nativeOk && !prefersReducedMotion()) shakeBanner();
+    playAlertSound(true);
+    syncNotifUI();
+    return;
+  }
   var vib = vibrateAlert(true);
   if (!vib && !prefersReducedMotion()) shakeBanner();
   playAlertSound(true);

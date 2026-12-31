@@ -30,8 +30,9 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 from flask import Flask, Response, abort, jsonify, request, send_from_directory, stream_with_context
+from werkzeug.exceptions import HTTPException
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.1"
 
 def _is_frozen():
     """PyInstaller 등으로 묶인 단독 실행 파일 안에서 도는지."""
@@ -1229,7 +1230,9 @@ def fetch_chzzk_clip_pool():
     for f in not_done:
         f.cancel()
     ex.shutdown(wait=False, cancel_futures=True)
-    if not seen and errs >= len(jobs):
+    # 하나라도 받지 못했으면 빈 목록으로 덮어쓰지 않고 실패로 처리한다(기존 클립 풀 보존).
+    # 부분 오류만 있어도 예전에는 빈 풀로 갈아엎어 클립 목록이 사라질 수 있었다.
+    if not seen:
         raise ValueError("치지직 클립을 가져오지 못했어요")
     clips = list(seen.values())
     clips.sort(key=lambda x: (-(x.get("views") or 0), -(x.get("published_at") or 0)))
@@ -1330,7 +1333,9 @@ def _chzzk_for_period(period, now_ms):
     elif period == "week":
         floor = now_ms - 7 * 86400000
     elif period == "year":
-        floor = int(datetime(datetime.now(KST).year, 1, 1, tzinfo=KST).timestamp() * 1000)
+        # '올해(1월 1일~)' 기준이면 해가 바뀌는 1월 1일에 클립이 한동안 비어 버린다.
+        # 기간과 무관하게 늘 최근 365일을 본다.
+        floor = now_ms - 365 * 86400000
     else:
         floor = 0
     try:
@@ -1420,12 +1425,23 @@ def build_clips(period, force=False):
 # ---------------------------------------------------------------- 이미지 프록시
 # 로컬 EXE(pywebview) 창에서도 치지직 썸네일·프로필·유튜브 썸네일이 확실히 뜨도록
 # 허용된 이미지 호스트(치지직/유튜브 계열)만 대신 받아 준다.
+# · 실제 피드에서 쓰는 호스트만 정확히 나열한다(접미사 와일드카드 금지).
+#   - 치지직: video-phinf.pstatic.net(클립 썸네일), nng-phinf.pstatic.net(프로필),
+#             livecloud-thumb.akamaized.net(방송 미리보기)
+#   - 유튜브: i.ytimg.com(키리누키 썸네일), img.youtube.com(썸네일)
+# · 예전에 있던 ".googleusercontent.com" 같은 접미사 허용은 제거했다(임의 하위 도메인을
+#   프록시가 대신 받아 주는 XSS 통로가 될 수 있어서).
 IMG_ALLOW_HOSTS = {
     "livecloud-thumb.akamaized.net", "i.ytimg.com", "img.youtube.com",
-    "yt3.ggpht.com", "yt3.googleusercontent.com",
     "video-phinf.pstatic.net", "nng-phinf.pstatic.net",
 }
-IMG_ALLOW_SUFFIX = (".pstatic.net", ".ytimg.com", ".ggpht.com", ".googleusercontent.com")
+IMG_ALLOW_SUFFIX = ()   # 접미사 허용 없음(export_static_feed.py 호환용 빈 튜플)
+
+# 이미지 프록시가 브라우저에 돌려줘도 되는 Content-Type(엄격한 허용 목록).
+# image/svg+xml 은 HTML/스크립트가 섞일 수 있어 절대 허용하지 않는다.
+IMG_ALLOW_TYPES = {
+    "image/jpeg", "image/png", "image/webp", "image/gif", "image/avif",
+}
 
 
 def _img_allowed(url):
@@ -1434,6 +1450,9 @@ def _img_allowed(url):
     except Exception:
         return False
     if p.scheme != "https":
+        return False
+    # user@host 같은 userinfo 가 섞인 주소는 거부(호스트 검사 우회 방지)
+    if p.username is not None or p.password is not None:
         return False
     host = (p.hostname or "").lower()
     if not host:
@@ -1483,22 +1502,42 @@ def api_img():
         "Referer": ref,
         "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
     }
+    def _get(target):
+        # 리다이렉트는 따라가지 않는다 — 허용 목록 밖 주소로 넘겨 주는 우회를 막는다.
+        return _HTTP.get(target, headers=headers, timeout=(3.0, 8.0), stream=True, allow_redirects=False)
+
     r = None
     try:
-        r = _HTTP.get(url, headers=headers, timeout=(3.0, 8.0), stream=True)
+        r = _get(url)
+        if 300 <= r.status_code < 400:
+            r.close()
+            abort(403)
         # 리사이즈 판(?type=w...)이 없는 이미지는 원본 주소로 한 번만 다시 시도한다.
         if r.status_code != 200 and re.search(r"[?&]type=w\d+", url):
             r.close()
-            r = _HTTP.get(_strip_type(url), headers=headers, timeout=(3.0, 8.0), stream=True)
+            r = _get(_strip_type(url))
+            if 300 <= r.status_code < 400:
+                r.close()
+                abort(403)
         r.raise_for_status()
+        if r.status_code != 200:
+            abort(502)
+    except HTTPException:
+        if r is not None:
+            try:
+                r.close()
+            except Exception:
+                pass
+        raise
     except Exception:
         if r is not None:
             r.close()
         abort(502)
     ct = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-    if not ct.startswith("image/"):
+    if ct not in IMG_ALLOW_TYPES:
+        # image/svg+xml 등 이미지가 아닌(또는 스크립트가 섞일 수 있는) 타입은 돌려주지 않는다.
         r.close()
-        abort(502)
+        abort(415)
     try:
         clen = int(r.headers.get("Content-Length") or 0)
     except ValueError:
@@ -1525,6 +1564,7 @@ def api_img():
     resp = Response(stream_with_context(_chunks(r)), mimetype=ct)
     # WebView2 가 같은 이미지를 다시 받지 않도록 1시간 캐시한다.
     resp.headers["Cache-Control"] = "public, max-age=3600"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
     if clen:
         resp.headers["Content-Length"] = str(clen)
     return resp
