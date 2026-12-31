@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070712">
 <title>스텔 타임즈 (STELL TIMES) — 스텔라이브 생방송·공지·일정 윈도우 앱 무료 다운로드</title>
-<meta name="description" content="스텔라이브(STELLIVE) 멤버들의 치지직 생방송·실시간 방송 미리보기·진짜 치지직 프로필, 핫클립(키리누키) 추천, X, 유튜브, 공식 공지와 다가오는 일정을 윈도우 단독 앱 하나로 보는 무료 비공식 팬메이드 프로그램 (스텔라이브 공식 제작물이 아닙니다). StellTimes.exe (v1.2.0, Windows 10/11 64비트) 무료 다운로드.">
-<meta name="keywords" content="스텔 타임즈, STELL TIMES, StellTimes, StellTimes.exe, 스텔라이브, STELLIVE, 스텔라이브 생방송, 스텔라이브 치지직, 스텔라이브 공지, 스텔라이브 일정, 스텔라이브 D-DAY, 윈도우 앱, 무료 다운로드, 비공식 팬메이드">
+<meta name="description" content="스텔라이브(STELLIVE) 멤버들의 치지직 생방송·실시간 방송 미리보기·진짜 치지직 프로필, 핫클립(키리누키) 추천, X, 유튜브, 공식 공지와 다가오는 일정을 한곳에서 보는 무료 비공식 팬메이드 프로그램 (스텔라이브 공식 제작물이 아닙니다). StellTimes.exe (v1.2.0, Windows 10/11 64비트) 무료 다운로드 · 안드로이드·아이폰은 PWA로 홈 화면에 추가해 앱처럼 사용.">
+<meta name="keywords" content="스텔 타임즈, STELL TIMES, StellTimes, StellTimes.exe, 스텔라이브, STELLIVE, 스텔라이브 생방송, 스텔라이브 치지직, 스텔라이브 공지, 스텔라이브 일정, 스텔라이브 D-DAY, 윈도우 앱, 모바일 앱, 안드로이드, 아이폰, PWA, 홈 화면에 추가, 무료 다운로드, 비공식 팬메이드">
 <meta name="author" content="스텔 타임즈 (STELL TIMES)">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://bbongae0813-bit.github.io/stell-times-app/">
@@ -57,7 +57,7 @@
   "description": "스텔라이브(STELLIVE) 멤버들의 치지직 실시간 생방송과 실시간 방송 미리보기, 진짜 치지직 프로필, 핫클립(키리누키) 추천, X·유튜브·공식 공지, 다가오는 일정(D-DAY)을 윈도우 단독 앱 하나로 보는 무료 비공식 팬메이드 프로그램. 스텔라이브(STELLIVE) 공식 제작물이 아닙니다.",
   "applicationCategory": "EntertainmentApplication",
   "applicationSubCategory": "UtilitiesApplication",
-  "operatingSystem": "Windows 10, Windows 11 (64-bit)",
+  "operatingSystem": "Windows 10, Windows 11 (64-bit), Android, iOS (PWA)",
   "softwareVersion": "1.2.0",
   "fileSize": "16.3MB",
   "datePublished": "2026-12-31",
@@ -507,6 +507,23 @@ button{font:inherit;color:inherit}
 }
 @media (max-width:900px){.info-grid{grid-template-columns:1fr}}
 
+/* ---------- 모바일 버전 (안드로이드 · 아이폰) ---------- */
+.mob-status{
+  padding:clamp(20px,3vw,30px);border-radius:var(--radius);
+  background:linear-gradient(135deg,rgba(124,92,255,.14),rgba(56,189,248,.09));
+  border:1px solid rgba(168,147,255,.32);
+}
+.mob-status-tag{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;color:#cfe9ff;background:rgba(56,189,248,.14);border:1px solid rgba(103,213,255,.42)}
+.mob-status p{margin:14px 0 0;color:var(--ink-2);font-size:15px;line-height:1.75}
+.mob-status p b{color:#fff}
+.mob-status code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:#bfe6ff;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.22);padding:2px 6px;border-radius:6px}
+.mob-status .cta-row{margin-top:18px;justify-content:flex-start}
+.mob-status .btn{padding:15px 22px;font-size:15px;white-space:normal}
+.mob-status .mob-fine{margin-top:14px;color:var(--muted);font-size:13.5px}
+.mob-steps{margin-top:22px}
+.mob-steps .step-num{font-family:var(--sans);font-size:18px}
+@media (max-width:520px){.mob-status .btn{width:100%}}
+
 /* ---------- FAQ ---------- */
 .faq-list{display:grid;gap:11px;max-width:840px;margin-inline:auto}
 .faq{
@@ -592,6 +609,7 @@ html.no-js .reveal,html.js-off .reveal{opacity:1;transform:none}
       <a href="#features">기능</a>
       <a href="#preview">미리보기</a>
       <a href="#install">설치 방법</a>
+      <a href="#mobile">모바일</a>
       <a href="#faq">FAQ</a>
     </nav>
     <a class="nav-cta" href="https://github.com/bbongae0813-bit/stell-times-app/releases/download/v1.2.0/StellTimes.exe" download>
@@ -611,7 +629,7 @@ html.no-js .reveal,html.js-off .reveal{opacity:1;transform:none}
       <span class="eyebrow"><i class="dot"></i> 무료 · 비공식 팬메이드 · Windows 10/11</span>
       <h1 id="hero-title">스텔 타임즈 <span class="en">STELL TIMES</span></h1>
       <p class="lead">스텔라이브 생방송·핫클립·X·유튜브·일정을<br><b>윈도우 단독 앱 하나로</b>.</p>
-      <p class="desc">치지직에서 방송이 켜지면 <b>실시간 방송 미리보기</b>와 함께 가장 먼저 알려 주고, 진짜 치지직 프로필·<b>🔥 핫클립(키리누키) 추천</b>·공식 공지·X·유튜브 새 소식·다가오는 일정(D-DAY)까지. 주소창 없는 깔끔한 ‘스텔 타임즈’ 창에서 한눈에 볼 수 있어요. v1.2.0에서는 새 생방송·공지·유튜브·X 소식을 <b>알림·진동·알림음</b>으로 알려 주고, v1.1.1의 이미지·애니메이션·WebView2 최적화로 메모리와 유휴 CPU도 줄였어요.</p>
+      <p class="desc">치지직에서 방송이 켜지면 <b>실시간 방송 미리보기</b>와 함께 가장 먼저 알려 주고, 진짜 치지직 프로필·<b>🔥 핫클립(키리누키) 추천</b>·공식 공지·X·유튜브 새 소식·다가오는 일정(D-DAY)까지. 주소창 없는 깔끔한 ‘스텔 타임즈’ 창에서 한눈에 볼 수 있어요. v1.2.0에서는 새 생방송·공지·유튜브·X 소식을 <b>알림·진동·알림음</b>으로 알려 주고, v1.1.1의 이미지·애니메이션·WebView2 최적화로 메모리와 유휴 CPU도 줄였어요. <b>안드로이드·아이폰</b>에서도 홈 화면에 추가해 앱처럼 쓸 수 있어요.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/bbongae0813-bit/stell-times-app/releases/download/v1.2.0/StellTimes.exe" download>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3.5 10.6 2.4v8.9H3V3.5Zm8.6-1.3L21 1v10.3h-9.4V2.2ZM3 12.3h7.6v8.9L3 20.1v-7.8Zm8.6 0H21V23l-9.4-1.3v-9.4Z"/></svg>
@@ -631,6 +649,7 @@ html.no-js .reveal,html.js-off .reveal{opacity:1;transform:none}
         <li>공지 · X · 유튜브</li>
         <li>D-DAY 일정</li>
         <li>🔔 새 소식 알림·진동 (v1.2)</li>
+        <li>📱 안드로이드·아이폰 PWA (v1.2)</li>
         <li>v1.1.1 램·CPU 최적화</li>
         <li>오픈소스 · 무료</li>
       </ul>
@@ -963,6 +982,49 @@ html.no-js .reveal,html.js-off .reveal{opacity:1;transform:none}
   </div>
 </section>
 
+<!-- ===================== 모바일 버전 (안드로이드 · 아이폰) ===================== -->
+<section class="section" id="mobile" aria-labelledby="mobile-title">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><i class="dot"></i> MOBILE · 안드로이드 · 아이폰</span>
+      <h2 id="mobile-title">📱 모바일 버전<br>(안드로이드 · 아이폰)</h2>
+      <p>핸드폰에서도 스텔 타임즈를 <b>홈 화면에 앱처럼 설치</b>해 주소창 없는 앱 화면으로 열어 보세요. 스마트폰 브라우저는 파이썬 서버를 기기 안에서 돌릴 수 없어서, <b>무료 클라우드(Render)에 서버를 한 번 올려 https 주소를 만든 뒤</b> 양쪽 폰에서 그 주소를 홈 화면에 추가하는 방식이에요.</p>
+    </div>
+
+    <div class="mob-status reveal">
+      <span class="mob-status-tag">● 서버 URL 연결 대기 · 곧 업데이트</span>
+      <p>아직 휴대폰용 공개 주소는 준비 중이에요. 아래 <b>Render 원클릭 배포</b> 버튼을 누르면 무료로 3분 만에 내 전용 주소(<code>https://…</code>)를 만들 수 있고, 그 주소를 폰에서 열면 바로 앱처럼 설치할 수 있어요. (가짜 주소는 넣지 않았어요 — 실제 주소가 생기면 이 페이지에 바로 연결합니다.)</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://render.com/deploy?repo=https://github.com/bbongae0813-bit/stell-times-app" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Render 원클릭 배포 (무료)
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/bbongae0813-bit/stell-times-app" target="_blank" rel="noopener">GitHub 저장소 보기</a>
+      </div>
+      <p class="mob-fine">Render 가입(이메일 또는 GitHub 로그인) 후 저장소를 고르고 <b>Apply</b>만 누르면 돼요. 무료 플랜은 15분 정도 접속이 없으면 잠들고, 다음 첫 접속 때 30~60초쯤 깨어나요.</p>
+    </div>
+
+    <div class="steps mob-steps">
+      <article class="step reveal">
+        <span class="step-num">A</span>
+        <h3>안드로이드 — 앱 설치</h3>
+        <p><b>크롬(Chrome)</b>이나 <b>삼성 인터넷</b>으로 서버 주소를 엽니다. 화면 아래에 뜨는 <kbd>설치</kbd> 안내를 누르거나, 크롬 오른쪽 위 <kbd>⋮</kbd> → <b>“앱 설치”</b> / <b>“홈 화면에 추가”</b>를 고르면 홈 화면에 스텔 타임즈 아이콘이 생겨요. 진동과 시스템 알림도 함께 동작합니다.</p>
+      </article>
+      <article class="step reveal">
+        <span class="step-num">B</span>
+        <h3>아이폰 — 홈 화면에 추가</h3>
+        <p>Apple 정책상 아이폰은 무료 <b>.ipa</b> 직접 설치가 안 돼요. 대신 <b>사파리(Safari)</b>로 서버 주소를 열고 아래 <kbd>공유(□↑)</kbd> → <b>“홈 화면에 추가”</b>를 누르면 끝! 주소창 없는 앱 화면으로 열려요. 아이폰은 진동이 되지 않을 수 있고, 시스템 알림은 홈 화면에 추가한 뒤 iOS 16.4 이상에서만 제한적으로 동작해요.</p>
+      </article>
+      <article class="step reveal">
+        <span class="step-num">C</span>
+        <h3>진짜 .apk 파일이 필요하면</h3>
+        <p>서버 주소가 생긴 뒤 <b>PWABuilder</b>에 주소를 넣고 Android 패키지를 만들면 <b>.apk / .aab</b> 초안을 받을 수 있어요. (아이폰 .ipa 는 Apple 정책상 무료 직접 배포 불가 · APK는 공개 HTTPS 주소여야 합니다.)</p>
+        <a class="mini-link" href="https://www.pwabuilder.com" target="_blank" rel="noopener">PWABuilder 열기 ↗ <small>서버 URL 연결 후 사용</small></a>
+      </article>
+    </div>
+  </div>
+</section>
+
 <!-- ===================== FAQ ===================== -->
 <section class="section" id="faq" aria-labelledby="faq-title">
   <div class="wrap">
@@ -991,8 +1053,8 @@ html.no-js .reveal,html.js-off .reveal{opacity:1;transform:none}
       <details class="faq">
         <summary>맥·폰에서도 되나요?</summary>
         <div class="faq-a">
-          <p>지금 공개된 <strong>StellTimes.exe</strong>는 <strong>Windows 10/11 64비트 전용</strong>이에요.</p>
-          <p>맥에서는 저장소의 <code>start-mac.command</code> 실행 스크립트로, 안드로이드 폰에서는 브라우저로 접속해 <strong>홈 화면에 추가(PWA)</strong>하는 방식으로 쓸 수 있어요. 자세한 방법은 <a href="https://github.com/bbongae0813-bit/stell-times-app/blob/main/README.md" target="_blank" rel="noopener">README.md 안내</a>에 정리되어 있어요.</p>
+          <p>지금 공개된 <strong>StellTimes.exe</strong>는 <strong>Windows 10/11 64비트 전용</strong>이에요. 맥에서는 저장소의 <code>start-mac.command</code> 실행 스크립트로 쓸 수 있어요.</p>
+          <p><strong>안드로이드·아이폰</strong>은 위의 <a href="#mobile">📱 모바일 버전</a> 안내대로 무료 Render 서버 주소를 먼저 만든 뒤, 안드로이드는 <strong>크롬의 ‘앱 설치’</strong>, 아이폰은 <strong>사파리 공유(□↑) → ‘홈 화면에 추가’</strong>로 앱처럼 설치해요. 자세한 방법은 <a href="https://github.com/bbongae0813-bit/stell-times-app/blob/main/README.md" target="_blank" rel="noopener">README.md 안내</a>에도 정리되어 있어요.</p>
         </div>
       </details>
 
@@ -1062,6 +1124,7 @@ html.no-js .reveal,html.js-off .reveal{opacity:1;transform:none}
           <li><a href="#features">핵심 기능</a></li>
           <li><a href="#preview">앱 미리보기</a></li>
           <li><a href="#install">설치 &amp; 실행 방법</a></li>
+          <li><a href="#mobile">📱 모바일 버전 (안드로이드·아이폰)</a></li>
           <li><a href="#faq">자주 묻는 질문</a></li>
         </ul>
       </div>
@@ -1070,7 +1133,7 @@ html.no-js .reveal,html.js-off .reveal{opacity:1;transform:none}
         <ul>
           <li><a href="https://github.com/bbongae0813-bit/stell-times-app" target="_blank" rel="noopener">GitHub 저장소 · 소스 코드</a></li>
           <li><a href="https://github.com/bbongae0813-bit/stell-times-app/releases" target="_blank" rel="noopener">Releases · 최신 버전 다운로드</a></li>
-          <li><a href="https://github.com/bbongae0813-bit/stell-times-app/blob/main/README.md" target="_blank" rel="noopener">README · 맥·폰 사용 안내</a></li>
+          <li><a href="https://github.com/bbongae0813-bit/stell-times-app/blob/main/README.md" target="_blank" rel="noopener">README · 맥·폰(안드로이드·아이폰) 사용 안내</a></li>
           <li><a href="https://github.com/bbongae0813-bit/stell-times-app/issues" target="_blank" rel="noopener">버그 제보 · 건의 (Issues)</a></li>
         </ul>
       </div>
@@ -1078,7 +1141,7 @@ html.no-js .reveal,html.js-off .reveal{opacity:1;transform:none}
 
     <div class="footer-note">
       <p><strong>비공식 팬메이드 고지</strong> — 스텔 타임즈(STELL TIMES)는 스텔라이브 팬이 만든 <strong>비공식 팬메이드 프로그램</strong>이며, 스텔라이브(STELLIVE) 및 각 멤버·소속사·플랫폼과 공식적인 관련이 없습니다. 스텔라이브(STELLIVE) 공식 제작물이 아닙니다. 모든 콘텐츠와 상표의 권리는 각 권리자에게 있습니다.</p>
-      <p><strong>개인정보 · 로그 안내</strong> — 로그인·회원가입이 없고, 개인정보를 외부로 수집·전송하지 않습니다. 관심 멤버·읽음 표시·캐시·오류 로그는 이용자 PC의 <code>%LOCALAPPDATA%\StellTimes\</code> 폴더에만 저장됩니다. 앱은 스텔라이브 공식 공지·X·유튜브·치지직의 공개 정보를 불러와 보여 줄 뿐입니다.</p>
+      <p><strong>개인정보 · 로그 안내</strong> — 로그인·회원가입이 없고, 개인정보를 외부로 수집·전송하지 않습니다. 관심 멤버·읽음 표시·캐시·오류 로그는 이용자 PC의 <code>%LOCALAPPDATA%\StellTimes\</code> 폴더(안드로이드·아이폰은 그 폰 브라우저 저장공간)에만 저장됩니다. 앱은 스텔라이브 공식 공지·X·유튜브·치지직의 공개 정보를 불러와 보여 줄 뿐입니다.</p>
     </div>
 
     <div class="footer-bottom">
