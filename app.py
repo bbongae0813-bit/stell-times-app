@@ -31,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 from flask import Flask, Response, abort, jsonify, request, send_from_directory, stream_with_context
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 
 def _is_frozen():
     """PyInstaller 등으로 묶인 단독 실행 파일 안에서 도는지."""

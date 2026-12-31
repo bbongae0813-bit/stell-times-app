@@ -615,10 +615,73 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
 @media (min-width: 760px){ .clipgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (min-width: 1120px){ .clipgrid{grid-template-columns:repeat(3,minmax(0,1fr))} }
 .foot-ver{display:inline-block;margin-right:6px;font-family:var(--cond);font-weight:700;font-size:12.5px;letter-spacing:.04em;color:var(--accent)}
+/* ── v1.2.0: 새 소식 배너 · 알림 설정 시트 ───────────────────────────
+   v1.1.1 원칙 유지: backdrop-filter 없음, transform·opacity 합성 전용 애니메이션. */
+.nbanner{
+  position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 64px);transform:translate(-50%,0);z-index:80;
+  width:min(520px, calc(100vw - 24px));display:flex;align-items:stretch;
+  border-radius:18px;border:1px solid var(--accent);background:var(--surface-flat);box-shadow:var(--shadow);overflow:hidden;
+  animation:nbIn .22s ease-out;
+}
+@keyframes nbIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+.nbanner.shake{animation:nbIn .22s ease-out, nbShake .38s ease-in-out .12s 1}
+@keyframes nbShake{0%,100%{transform:translate(-50%,0)}25%{transform:translate(calc(-50% - 4px),0)}75%{transform:translate(calc(-50% + 4px),0)}}
+.nb-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:11px 4px 11px 13px;text-align:left}
+.nb-badge{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:24px;padding:0 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-family:var(--cond);font-size:12.5px;font-weight:700;letter-spacing:.04em;line-height:1}
+.nb-badge.live{background:var(--live-soft);color:var(--live-ink)}
+.nb-text{display:flex;flex-direction:column;min-width:0;gap:1px;flex:1}
+.nb-title{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb-body{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.nb-close{flex:0 0 auto;width:40px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.nb-close svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
+html.nopen,html.nopen body{overflow:hidden}
+.nmodal{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.nmodal-bg{position:absolute;inset:0;background:rgba(5,6,12,.58)}
+.nsheet{
+  position:relative;z-index:1;width:min(460px, 100%);max-height:min(86vh, 660px);overflow:auto;
+  background:var(--surface-flat);border:1px solid var(--hairline-2);border-radius:22px 22px 0 0;
+  padding:4px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:var(--shadow);
+  animation:sheetIn .2s ease-out;
+}
+@keyframes sheetIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.nsheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0 4px}
+.nsheet-head h2{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em}
+.nclose{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);background:var(--surface);flex:0 0 auto}
+.nclose svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
+.nrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--hairline)}
+.nrow-main{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.nrow-t{font-size:14px;font-weight:700;color:var(--ink)}
+.nrow-d{font-size:12px;font-weight:500;line-height:1.4;color:var(--muted)}
+.nlink{margin-left:5px;font-size:12px;font-weight:800;color:var(--accent);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.nsw{position:relative;flex:0 0 auto;width:46px;height:28px;display:inline-block;cursor:pointer}
+.nsw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.nsw-track{position:absolute;inset:0;border-radius:999px;background:var(--hairline-2);transition:background-color .15s ease;pointer-events:none}
+.nsw-track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .15s ease}
+.nsw input:checked + .nsw-track{background:var(--accent)}
+.nsw input:checked + .nsw-track::after{transform:translateX(18px)}
+.nsw input:focus-visible + .nsw-track{outline:2px solid var(--accent);outline-offset:2px}
+.nsec-t{padding:12px 0 6px;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--muted)}
+.ngrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 10px}
+.ngrid.dim{opacity:.45}
+.ncat{position:relative;display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 10px;border-radius:14px;border:1px solid var(--hairline);background:var(--surface);font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center}
+.ncat input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ncat-t{pointer-events:none}
+.ncat input:checked + .ncat-t{color:var(--accent)}
+.ncat input:checked + .ncat-t::before{content:"";position:absolute;inset:0;border-radius:14px;border:1px solid var(--accent);background:var(--accent-soft)}
+.ncat input:focus-visible + .ncat-t{outline:2px solid var(--accent);outline-offset:2px;border-radius:14px}
+.nbtn-test{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:12px 0 10px;border-radius:14px;background:var(--accent);color:var(--bg);font-size:14px;font-weight:800}
+.nbtn-test:active{transform:scale(.985)}
+.nnote{margin:0;font-size:11.5px;font-weight:500;line-height:1.5;color:var(--muted)}
+@media (min-width: 600px){
+  .nmodal{align-items:center}
+  .nsheet{border-radius:22px;padding-bottom:18px}
+}
 @media (prefers-reduced-motion: reduce){
   .thumbbox img,.skel-thumb,.skel-line{transition:none !important;animation:none !important}
   .clipcard{transition:none !important}
   .clipcard:active{transform:none !important}
+  .nbanner,.nbanner.shake,.nsheet{animation:none !important}
+  .nsw-track,.nsw-track::after{transition:none !important}
 }
 </style>
 </head>
@@ -636,6 +699,9 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
     <nav class="topnav" id="tabsTop" role="tablist" aria-label="화면 전환"></nav>
     <div class="appbar-acts">
       <button class="livepill" id="topLive" type="button" data-go="live" aria-label="라이브 화면 열기" hidden></button>
+      <button class="iconbtn" id="btnNotif" type="button" data-action="notif-panel" aria-label="알림 설정" aria-expanded="false" aria-controls="notifModal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10.5a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5h-15S6 14.5 6 10.5z"/><path d="M10 19.2a2.1 2.1 0 0 0 4 0"/></svg>
+      </button>
       <button class="iconbtn" id="btnSearch" type="button" aria-label="검색 열기" aria-expanded="false" aria-controls="searchPanel">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16.2 16.2l4.3 4.3"/></svg>
       </button>
@@ -675,7 +741,7 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
 <footer class="colophon">
   <div class="wrap">
     <p class="foot-note">스텔 타임즈는 스텔라이브 팬이 만든 뉴스·방송 허브 앱이에요. 새 소식은 화면을 열거나 ‘새로고침’을 누를 때 확인하고, 브라우저 메뉴의 ‘홈 화면에 추가’ 또는 ‘앱 설치’로 진짜 앱처럼 열 수 있어요.</p>
-    <p class="foot-src"><span class="foot-ver">v1.1.1</span>소스 · 스텔 DB(치지직 생방송) · teapawt(X) · YouTube RSS · 스텔라이브 공지 · 치지직 공개 API(프로필·방송 미리보기·클립) · YouTube 검색(키리누키)</p>
+    <p class="foot-src"><span class="foot-ver">v1.2.0</span>소스 · 스텔 DB(치지직 생방송) · teapawt(X) · YouTube RSS · 스텔라이브 공지 · 치지직 공개 API(프로필·방송 미리보기·클립) · YouTube 검색(키리누키)</p>
     <div class="foot-check">
       <span>마지막 확인 <b id="lastcheck">—</b></span>
       <button class="softbtn js-refresh" type="button" data-action="refresh"><svg class="ricon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.8 4.5v5.2h-5.2"/></svg><span class="rlabel">새로고침</span></button>
@@ -684,6 +750,57 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
 </footer>
 
 <nav class="tabdock" id="tabsBottom" role="tablist" aria-label="하단 화면 전환"></nav>
+
+<div id="nbanner" class="nbanner" role="alert" hidden></div>
+
+<div class="nmodal" id="notifModal" hidden>
+  <div class="nmodal-bg" data-notif-close aria-hidden="true"></div>
+  <section class="nsheet" role="dialog" aria-modal="true" aria-labelledby="notifTitle">
+    <div class="nsheet-head">
+      <h2 id="notifTitle">알림 설정</h2>
+      <button class="nclose" type="button" data-notif-close aria-label="알림 설정 닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+      </button>
+    </div>
+    <div class="nrow">
+      <div class="nrow-main">
+        <span class="nrow-t">새 소식 알림</span>
+        <span class="nrow-d"><span id="notifPermNote">시스템 알림 상태를 확인하는 중…</span><button class="nlink" id="notifPermBtn" type="button" data-action="notif-perm" hidden>시스템 알림 허용</button></span>
+      </div>
+      <label class="nsw"><input type="checkbox" data-ntog="enabled" aria-label="새 소식 알림"><span class="nsw-track" aria-hidden="true"></span></label>
+    </div>
+    <div class="nsec-t">받을 소식</div>
+    <div class="ngrid" id="notifCats">
+      <label class="ncat"><input type="checkbox" data-ntog="live" aria-label="생방송 시작"><span class="ncat-t">생방송 시작</span></label>
+      <label class="ncat"><input type="checkbox" data-ntog="news" aria-label="공식 공지"><span class="ncat-t">공식 공지</span></label>
+      <label class="ncat"><input type="checkbox" data-ntog="yt" aria-label="유튜브"><span class="ncat-t">유튜브</span></label>
+      <label class="ncat"><input type="checkbox" data-ntog="x" aria-label="X"><span class="ncat-t">X</span></label>
+    </div>
+    <div class="nrow">
+      <div class="nrow-main">
+        <span class="nrow-t">관심 멤버만 받기</span>
+        <span class="nrow-d" id="notifPinsNote">관심 멤버를 아직 표시하지 않았어요</span>
+      </div>
+      <label class="nsw"><input type="checkbox" data-ntog="pinsOnly" aria-label="관심 멤버만 받기"><span class="nsw-track" aria-hidden="true"></span></label>
+    </div>
+    <div class="nrow">
+      <div class="nrow-main">
+        <span class="nrow-t">진동</span>
+        <span class="nrow-d">지원하는 기기에서 짧게 울려요</span>
+      </div>
+      <label class="nsw"><input type="checkbox" data-ntog="vibrate" aria-label="진동"><span class="nsw-track" aria-hidden="true"></span></label>
+    </div>
+    <div class="nrow">
+      <div class="nrow-main">
+        <span class="nrow-t">알림음</span>
+        <span class="nrow-d">PC·웹에서 짧은 차임이 울려요</span>
+      </div>
+      <label class="nsw"><input type="checkbox" data-ntog="sound" aria-label="알림음"><span class="nsw-track" aria-hidden="true"></span></label>
+    </div>
+    <button class="nbtn-test" type="button" data-action="notif-test">🔔 테스트 알림</button>
+    <p class="nnote">PC는 진동 모터가 없어 알림음·배너·시스템 알림으로 대신 오고, 안드로이드 폰은 진동과 함께 와요. 아이폰은 홈 화면에 추가한 PWA에서만 시스템 알림이 제한적으로 동작해요.</p>
+  </section>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -750,7 +867,8 @@ var S = {
   pins: {},      /* key → true */
   readIds: {},   /* item id → true */
   lastRead: null,
-  busy: false
+  busy: false,
+  notifOpen: false
 };
 
 var DATA = null;
@@ -924,6 +1042,459 @@ function markRead(id){
       if (n && n.parentNode) n.parentNode.removeChild(n);
     });
   }, 250);
+}
+
+/* ───────────────────────────── 알림 · 진동 · 알림음 (v1.2.0) ─────────────────────────────
+   새 생방송·새 공지·새 유튜브·새 X 글을 저장된 기준선과 비교해 "정말 새로 생긴 것"만 알린다.
+   · 처음 실행(기준선 없음): 지금 항목을 기준선으로만 저장하고 알리지 않는다(알림 폭탄 방지).
+   · 여러 건이 한꺼번에 들어오면 1건씩 울리지 않고 요약 1건으로 묶는다.
+   · 모바일 PWA·안드로이드: navigator.vibrate + Service Worker showNotification(vibrate·tag·data.url)
+   · PC(WebView2): Web Audio 짧은 차임 + 상단 배너(+진동 ON이면 미세 shake) + 시스템 알림(허용 시)
+   · v1.1.1 최적화 유지: 창이 숨겨진 동안에는 폴링 타이머도 멈춘다(보이는 동안에만 60초마다). */
+var NKEY = 'stell:notif';
+var NSEEN = 'stell:notif:seen';
+var NPOLL_MS = 60000;
+var NDEF = { enabled: true, live: true, news: true, yt: true, x: true, pinsOnly: false, vibrate: true, sound: true };
+var NOTIF = { enabled: true, live: true, news: true, yt: true, x: true, pinsOnly: false, vibrate: true, sound: true };
+var ALERT = { seen: null, cur: null, timer: null };
+var pollTimer = null;
+var audioCtx = null;
+
+function loadNotifSettings(){
+  var raw = store.get(NKEY);
+  if (!raw) return;
+  try {
+    var o = JSON.parse(raw);
+    if (o && typeof o === 'object'){
+      Object.keys(NDEF).forEach(function(k){ if (typeof o[k] === 'boolean') NOTIF[k] = o[k]; });
+    }
+  } catch (e) {}
+}
+function saveNotifSettings(){ store.set(NKEY, JSON.stringify(NOTIF)); }
+
+function idList(arr){
+  var out = [], box = {};
+  (arr || []).forEach(function(it){
+    var id = (it && it.id != null) ? String(it.id) : '';
+    if (id && !box[id]){ box[id] = 1; out.push(id); }
+  });
+  return out;
+}
+function liveMap(items){
+  var out = {};
+  (items || []).forEach(function(it){
+    if (it && it.live && it.key) out[it.key] = String(it.opened_at || it.live_id || '1');
+  });
+  return out;
+}
+function loadSeen(){
+  var raw = store.get(NSEEN);
+  if (!raw) return null;
+  try {
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return null;
+    return {
+      v: 1,
+      live: (o.live && typeof o.live === 'object' && !Array.isArray(o.live)) ? o.live : null,
+      news: Array.isArray(o.news) ? o.news.map(String) : null,
+      x: Array.isArray(o.x) ? o.x.map(String) : null,
+      yt: Array.isArray(o.yt) ? o.yt.map(String) : null
+    };
+  } catch (e) { return null; }
+}
+function saveSeen(s){ store.set(NSEEN, JSON.stringify(s)); }
+
+function clipText(s, n){
+  s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  return s.length > n ? s.slice(0, n - 1) + '…' : s;
+}
+function feedMemberOf(it){ return (it && it.member) ? it.member : ((it && it.source === 'official') ? 'stellive' : ''); }
+function memberName(key){ var m = MMAP[key]; return m ? (m.name || m.short || key) : (key || ''); }
+function memberShortName(key){ var m = MMAP[key]; return m ? (m.short || m.name || key) : (key || ''); }
+
+function alertFromLive(it, stamp){
+  var key = it.key, name = memberName(key) || key;
+  var rid = (it.opened_at && it.key) ? ('live:' + it.key + ':' + it.opened_at) : '';
+  return {
+    type: 'live', key: key, member: key, id: 'live:' + key + ':' + (stamp || '1'),
+    readId: rid || ('live:' + key + ':' + (stamp || '1')),
+    badge: 'LIVE', badgeCls: 'live', label: name + ' 생방송',
+    title: name + ' 생방송 시작', body: clipText(it.title || '지금 치지직에서 방송 중이에요', 90),
+    url: isHttpUrl(it.url) ? it.url : (urlOf('live:' + key) || ''), tab: 'live'
+  };
+}
+function alertFromNews(n){
+  return {
+    type: 'news', member: 'stellive', id: String(n.id), readId: String(n.id),
+    badge: '공지', badgeCls: '', label: '공지 ' + clipText(n.title || '', 18),
+    title: '새 공식 공지', body: clipText(n.title || '', 100),
+    url: isHttpUrl(n.url) ? n.url : '', tab: 'news'
+  };
+}
+function alertFromX(x){
+  var mk = feedMemberOf(x);
+  var who = mk ? (memberShortName(mk) || mk) : (x.author ? '@' + x.author : 'X');
+  return {
+    type: 'x', member: mk, id: String(x.id), readId: String(x.id),
+    badge: 'X', badgeCls: '', label: who + ' X',
+    title: who + ' X 새 글', body: clipText(x.text || '', 100),
+    url: isHttpUrl(x.url) ? x.url : '', tab: 'news'
+  };
+}
+function alertFromYt(v){
+  var mk = feedMemberOf(v);
+  var who = mk ? (memberShortName(mk) || mk) : (v.channel ? clipText(v.channel, 16) : '유튜브');
+  return {
+    type: 'yt', member: mk, id: String(v.id), readId: String(v.id),
+    badge: '유튜브', badgeCls: '', label: who + ' 유튜브',
+    title: who + ' 유튜브 새 영상', body: clipText(v.title || '', 100),
+    url: isHttpUrl(v.url) ? v.url : '', tab: 'yt'
+  };
+}
+
+/* 순수 감지 함수 — 이전 기준선(seen)과 현재 데이터(snap)를 비교해 새 항목만 뽑는다.
+   kind 'live' → 생방송 현황만 갱신·비교(/api/live 응답) · 'full' → 공지·X·유튜브까지
+   (/api/load · /api/refresh 응답). 반환: { items: [...], next: 다음 기준선 } */
+function collectNew(seen, snap, kind){
+  snap = snap || {};
+  var prev = seen || { v: 1, live: null, news: null, x: null, yt: null };
+  var next = { v: 1, live: prev.live, news: prev.news, x: prev.x, yt: prev.yt };
+  var raw = [];
+
+  /* 생방송: 이전에 오프라인이었거나, 다른 방송(opened_at·live_id)이 새로 켜진 경우 */
+  var live = snap.live;
+  if (live && live.available && Array.isArray(live.items)){
+    var cur = liveMap(live.items);
+    var prevMap = prev.live;
+    (live.items || []).forEach(function(it){
+      if (!it || !it.live || !it.key) return;
+      var stamp = cur[it.key];
+      if (prevMap && prevMap[it.key] === stamp) return;
+      if (!prevMap) return;              /* 첫 기준선: 알리지 않고 기록만 */
+      raw.push(alertFromLive(it, stamp));
+    });
+    next.live = cur;
+  }
+
+  /* 공지 · X · 유튜브: 이전 기준선에 없던 ID만 새 항목 */
+  if (kind !== 'live'){
+    var feeds = [
+      ['news', 'news', alertFromNews],
+      ['x', 'x', alertFromX],
+      ['yt', 'videos', alertFromYt]
+    ];
+    feeds.forEach(function(fd){
+      var key = fd[0], src = snap[fd[1]];
+      if (!Array.isArray(src)) return;
+      var have = prev[key];
+      if (Array.isArray(have)){
+        var box = {};
+        have.forEach(function(id){ box[String(id)] = 1; });
+        src.forEach(function(it){
+          if (!it || it.id == null) return;
+          if (!box[String(it.id)]){
+            var a = fd[2](it);
+            if (a) raw.push(a);
+          }
+        });
+      }
+      next[key] = idList(src);
+    });
+  }
+  return { items: raw, next: next };
+}
+
+/* 설정 필터: 항목별 토글 + 관심 멤버만 받기 */
+function filterAlerts(items){
+  return (items || []).filter(function(it){
+    if (it.type === 'live' && !NOTIF.live) return false;
+    if (it.type === 'news' && !NOTIF.news) return false;
+    if (it.type === 'yt' && !NOTIF.yt) return false;
+    if (it.type === 'x' && !NOTIF.x) return false;
+    if (NOTIF.pinsOnly){
+      var mk = (it.type === 'live') ? it.key : it.member;
+      if (!mk || !S.pins[mk]) return false;
+    }
+    return true;
+  });
+}
+
+/* 여러 건은 1건씩 폭탄 울리지 않고 "새 소식 3건 · 아야츠노 유니 생방송 외" 요약 1건으로 */
+function buildAlert(items){
+  if (items.length === 1){
+    var one = items[0];
+    return {
+      single: one, items: items, badge: one.badge, badgeCls: one.badgeCls || '',
+      title: one.title, body: one.body, url: one.url || '', tab: one.tab || '',
+      readId: one.readId || '', tag: 'stell-' + one.type + '-' + one.id
+    };
+  }
+  var first = items[0];
+  var parts = items.slice(0, 3).map(function(it){
+    return it.title + (it.body ? ': ' + clipText(it.body, 34) : '');
+  });
+  if (items.length > 3) parts.push('+' + (items.length - 3) + '건 더');
+  return {
+    single: null, items: items, badge: '🔔', badgeCls: '',
+    title: '새 소식 ' + items.length + '건 · ' + first.label + ' 외',
+    body: clipText(parts.join(' · '), 170),
+    url: '', tab: first.tab || '', readId: '', tag: 'stell-multi'
+  };
+}
+
+function notifSupported(){ return typeof Notification !== 'undefined'; }
+function notifPerm(){
+  if (!notifSupported()) return 'unsupported';
+  try { return Notification.permission || 'default'; } catch (e) { return 'unsupported'; }
+}
+
+function unlockAudio(){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended' && audioCtx.resume){ try { audioCtx.resume(); } catch (e) {} }
+    return audioCtx;
+  } catch (e) { return null; }
+}
+
+/* Web Audio 오실레이터 두 음(A5 → D6)의 아주 짧은 차임 — 외부 오디오 파일 없음 */
+function playAlertSound(force){
+  if (!force && !NOTIF.sound) return false;
+  try {
+    var ctx = unlockAudio();
+    if (!ctx || typeof ctx.createOscillator !== 'function') return false;
+    var t0 = (Number(ctx.currentTime) || 0) + 0.02;
+    var notes = [[880, 0], [1174.66, 0.14]];
+    for (var i = 0; i < notes.length; i++){
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = notes[i][0];
+      var t = t0 + notes[i][1];
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.15, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + 0.34);
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+function vibrateAlert(force){
+  if (!force && !NOTIF.vibrate) return false;
+  try {
+    if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function'){
+      return !!navigator.vibrate([120, 60, 120]);
+    }
+  } catch (e) {}
+  return false;
+}
+
+function prefersReducedMotion(){
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+}
+
+/* 시스템 알림: Service Worker showNotification 우선, 실패·미등록이면 new Notification 폴백 */
+function sysNotify(a, vibrate){
+  if (!notifSupported() || notifPerm() !== 'granted') return false;
+  var opts = {
+    body: a.body || '',
+    tag: a.tag || 'stell-times',
+    renotify: true,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    data: { url: a.url || '/', tab: a.tab || '' }
+  };
+  if (vibrate) opts.vibrate = [120, 60, 120];
+  function fallback(){
+    try {
+      var n = new Notification(a.title, opts);
+      n.onclick = function(){
+        try { window.focus(); } catch (e) {}
+        try { n.close(); } catch (e) {}
+        activateAlert(a);
+      };
+    } catch (e) {}
+  }
+  try {
+    var sw = (typeof navigator !== 'undefined') ? navigator.serviceWorker : null;
+    if (sw && typeof sw.getRegistration === 'function'){
+      sw.getRegistration().then(function(reg){
+        if (!reg || typeof reg.showNotification !== 'function'){ fallback(); return; }
+        try {
+          var p = reg.showNotification(a.title, opts);
+          if (p && typeof p.catch === 'function') p.catch(fallback);
+        } catch (e) { fallback(); }
+      }).catch(fallback);
+      return true;
+    }
+  } catch (e) {}
+  fallback();
+  return true;
+}
+
+function hideBanner(){
+  if (ALERT.timer){ clearTimeout(ALERT.timer); ALERT.timer = null; }
+  var el = $('#nbanner');
+  if (el){ el.hidden = true; el.innerHTML = ''; el.classList.remove('shake'); }
+  ALERT.cur = null;
+}
+function shakeBanner(){
+  var el = $('#nbanner');
+  if (!el || el.hidden || prefersReducedMotion()) return;
+  el.classList.add('shake');
+}
+function showBanner(a){
+  var el = $('#nbanner'); if (!el) return;
+  ALERT.cur = a;
+  el.classList.remove('shake');
+  el.innerHTML = '<button class="nb-main" type="button" data-action="notif-open" aria-label="알림 열기">' +
+      '<span class="nb-badge' + (a.badgeCls ? ' ' + a.badgeCls : '') + '">' + esc(a.badge || '알림') + '</span>' +
+      '<span class="nb-text"><b class="nb-title">' + esc(a.title || '') + '</b>' +
+      '<span class="nb-body">' + esc(a.body || '') + '</span></span></button>' +
+    '<button class="nb-close" type="button" data-action="notif-dismiss" aria-label="알림 닫기">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>';
+  el.hidden = false;
+  if (ALERT.timer) clearTimeout(ALERT.timer);
+  ALERT.timer = setTimeout(function(){ hideBanner(); }, 8000);
+}
+
+function openExternal(url){
+  if (!isHttpUrl(url)) return;
+  try {
+    var a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    if (a.parentNode) a.parentNode.removeChild(a);
+  } catch (e) {
+    try { window.open(url, '_blank', 'noopener'); } catch (e2) {}
+  }
+}
+function activateAlert(a){
+  if (!a) return;
+  hideBanner();
+  if (a.readId) markRead(a.readId);
+  if (isHttpUrl(a.url)){ openExternal(a.url); return; }
+  if (a.tab) setTab(a.tab);
+}
+
+/* 실제 알림 1건 발사: 배너 + 진동(지원 기기) 또는 shake(PC) + 알림음 + 시스템 알림 */
+function dispatchAlert(a){
+  showBanner(a);
+  var vib = vibrateAlert(false);
+  if (!vib && NOTIF.vibrate) shakeBanner();
+  playAlertSound(false);
+  sysNotify(a, !!NOTIF.vibrate);
+  return a;
+}
+
+/* 데이터가 새로 들어올 때마다 기준선을 갱신하고, 정말 새 항목만 설정에 맞춰 알린다 */
+function notifOnData(kind){
+  var snap = { live: DATA.live, news: DATA.news, x: DATA.x, videos: DATA.videos };
+  var res = collectNew(ALERT.seen, snap, kind);
+  ALERT.seen = res.next;
+  saveSeen(ALERT.seen);
+  if (!res.items.length) return [];
+  var items = filterAlerts(res.items);
+  if (!items.length) return [];
+  if (!NOTIF.enabled) return [];
+  dispatchAlert(buildAlert(items));
+  return items;
+}
+
+function notifPinsCount(){
+  var n = 0;
+  Object.keys(S.pins || {}).forEach(function(k){ if (S.pins[k]) n++; });
+  return n;
+}
+function syncNotifUI(){
+  $$('[data-ntog]').forEach(function(inp){
+    var k = inp.getAttribute('data-ntog');
+    if (k && Object.prototype.hasOwnProperty.call(NDEF, k)) inp.checked = !!NOTIF[k];
+  });
+  var perm = notifPerm();
+  var note = $('#notifPermNote'), btn = $('#notifPermBtn');
+  if (note){
+    note.textContent = perm === 'granted' ? '시스템 알림 허용됨 · 앱을 닫아도 알려드려요'
+      : perm === 'denied' ? '시스템 알림이 차단돼 있어요 · 브라우저/OS 설정에서 허용해 주세요'
+      : perm === 'unsupported' ? '이 기기는 시스템 알림을 지원하지 않아 화면 배너로 알려드려요'
+      : '시스템 알림이 아직 허용되지 않았어요';
+  }
+  if (btn) btn.hidden = (perm !== 'default');
+  var cats = $('#notifCats');
+  if (cats && cats.classList) cats.classList.toggle('dim', !NOTIF.enabled);
+  var pn = $('#notifPinsNote');
+  if (pn){
+    var n = notifPinsCount();
+    pn.textContent = n
+      ? (NOTIF.pinsOnly ? '관심 멤버 ' + n + '명의 소식만 받아요' : '관심 멤버 ' + n + '명 표시됨 · 켜면 그 멤버만 받아요')
+      : '아직 관심 멤버가 없어요 · 카드의 별을 눌러 표시해 주세요';
+  }
+}
+function openNotifPanel(){
+  var m = $('#notifModal'); if (!m) return;
+  syncNotifUI();
+  m.hidden = false;
+  S.notifOpen = true;
+  try { document.documentElement.classList.add('nopen'); } catch (e) {}
+  var b = $('#btnNotif'); if (b) b.setAttribute('aria-expanded', 'true');
+  var firstInp = $('[data-ntog]');
+  if (firstInp && firstInp.focus){ try { firstInp.focus(); } catch (e) {} }
+}
+function closeNotifPanel(){
+  var m = $('#notifModal'); if (!m) return;
+  m.hidden = true;
+  S.notifOpen = false;
+  try { document.documentElement.classList.remove('nopen'); } catch (e) {}
+  var b = $('#btnNotif'); if (b) b.setAttribute('aria-expanded', 'false');
+}
+function toggleNotifPanel(){ if (S.notifOpen) closeNotifPanel(); else openNotifPanel(); }
+function askNotifPermission(then){
+  if (!notifSupported() || typeof Notification.requestPermission !== 'function'){ syncNotifUI(); return; }
+  var called = false;
+  function done(){
+    if (called) return;
+    called = true;
+    syncNotifUI();
+    if (typeof then === 'function' && notifPerm() === 'granted'){ try { then(); } catch (e) {} }
+  }
+  try {
+    var ret = Notification.requestPermission(done);
+    if (ret && typeof ret.then === 'function'){ ret.then(done).catch(function(){}); }
+  } catch (e) {}
+  syncNotifUI();
+}
+/* 테스트 알림: 지금 설정과 상관없이 배너 + 진동(지원 기기) + 알림음 + 시스템 알림(허용 시)을 한 번씩 */
+function sendTestAlert(){
+  unlockAudio();
+  var a = {
+    badge: '🔔', badgeCls: '', title: '스텔 타임즈 테스트 알림',
+    body: '알림이 잘 도착해요! 새 방송·새 소식이 올라오면 이렇게 알려드릴게요.',
+    url: '', tab: '', readId: '', tag: 'stell-test'
+  };
+  showBanner(a);
+  var vib = vibrateAlert(true);
+  if (!vib && !prefersReducedMotion()) shakeBanner();
+  playAlertSound(true);
+  if (notifPerm() === 'granted') sysNotify(a, true);
+  else if (notifPerm() === 'default') askNotifPermission(function(){ sysNotify(a, true); });
+  syncNotifUI();
+}
+
+/* 보이는 동안에만 60초마다 /api/live 를 가볍게 확인한다(숨김·최소화 중엔 타이머 0개). */
+function pollTick(){ if (S.busy) return; pingLive(); }
+function syncPollTimer(){
+  var hidden = false;
+  try { hidden = !!(document.hidden || document.visibilityState === 'hidden'); } catch (e) {}
+  var want = !hidden && typeof setInterval === 'function';
+  if (want && pollTimer === null){
+    pollTimer = setInterval(pollTick, NPOLL_MS);
+  } else if (!want && pollTimer !== null){
+    if (typeof clearInterval === 'function'){ try { clearInterval(pollTimer); } catch (e) {} }
+    pollTimer = null;
+  }
 }
 
 /* ───────────────────────────── 미리보기 조각 ───────────────────────────── */
@@ -1630,6 +2201,7 @@ function pingLive(){
     var changed = applyLive(j && j.live);
     if (changed) renderAll();
     else { renderDateline(); renderTabs(); }
+    notifOnData('live');
     if (j && j.feed_stale && (Date.now() - lastAutoRefresh > 180000)){
       lastAutoRefresh = Date.now();
       doRefresh(true);
@@ -1650,6 +2222,7 @@ function loadAll(){
     DATA = next; rebuildMap();
     if (j && j.fetched_at) LIVE_FETCHED_AT = j.fetched_at;
     renderAll();
+    notifOnData('full');
   }).catch(function(){ /* 서버를 못 부르면 지금 화면을 그대로 둔다 */ });
 }
 
@@ -1665,6 +2238,7 @@ function doRefresh(silent){
     DATA = next; rebuildMap();
     if (j.fetched_at) LIVE_FETCHED_AT = j.fetched_at;
     lastAutoRefresh = Date.now();
+    notifOnData('full');
     if (!silent) toast('새 소식을 확인했어요 · ' + fmtClock(LIVE_FETCHED_AT || Date.now()));
   }).catch(function(){
     if (!silent) toast('새로고침에 실패했어요. 저장된 소식을 보여드려요.');
@@ -1708,6 +2282,7 @@ function bind(){
   document.addEventListener('click', function(e){
     var t = e.target;
     if (!t || !t.closest) return;
+    if (t.closest('[data-notif-close]')){ closeNotifPanel(); return; }
     var pin = t.closest('[data-pin]');
     if (pin){ e.preventDefault(); togglePin(pin.getAttribute('data-pin')); return; }
     var tg = t.closest('[data-toggle]');
@@ -1723,6 +2298,11 @@ function bind(){
       var a = act.getAttribute('data-action');
       if (a === 'refresh') doRefresh(false);
       else if (a === 'readall') markAllRead();
+      else if (a === 'notif-panel') toggleNotifPanel();
+      else if (a === 'notif-test') sendTestAlert();
+      else if (a === 'notif-perm') askNotifPermission();
+      else if (a === 'notif-dismiss') hideBanner();
+      else if (a === 'notif-open') activateAlert(ALERT.cur);
       else if (a === 'clips-refresh'){
         if (!CLIP_FETCHING[S.clipsPeriod]){ fetchClips(S.clipsPeriod, true); toast('핫클립을 다시 찾고 있어요'); }
       }
@@ -1741,18 +2321,39 @@ function bind(){
     }
   }, true);
 
+  /* 알림 설정 토글 (진동·소리·항목별·관심 멤버만) */
+  document.addEventListener('change', function(e){
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    var k = t.getAttribute('data-ntog');
+    if (!k || !Object.prototype.hasOwnProperty.call(NDEF, k)) return;
+    NOTIF[k] = !!t.checked;
+    saveNotifSettings();
+    if (k === 'enabled' && NOTIF.enabled && notifPerm() === 'default') askNotifPermission();
+    if (k === 'sound' && NOTIF.sound) playAlertSound(true);
+    syncNotifUI();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && S.notifOpen) closeNotifPanel();
+  });
+  /* 브라우저는 사용자 동작(클릭·터치)이 있어야 소리를 낼 수 있다 — 첫 동작에 AudioContext 를 깨워 둔다 */
+  document.addEventListener('pointerdown', function(){ unlockAudio(); }, { passive: true });
+
   document.addEventListener('visibilitychange', function(){
     var hidden = false;
     try { hidden = !!(document.hidden || document.visibilityState === 'hidden'); } catch (e) {}
     var root = document.documentElement;
     if (root && root.classList) root.classList.toggle('is-hidden', hidden);
     syncCountdown();
+    syncPollTimer();
     if (!hidden) pingLive();
   });
 }
 
 function init(){
   loadLocal();
+  loadNotifSettings();
+  ALERT.seen = loadSeen() || { v: 1, live: null, news: null, x: null, yt: null };
   var boot = window.initialData ? normalize(window.initialData) : normalize(FALLBACK);
   if (!boot.news.length && FALLBACK.news && FALLBACK.news.length) boot.news = FALLBACK.news;
   if (!boot.x.length && FALLBACK.x && FALLBACK.x.length) boot.x = FALLBACK.x;
@@ -1767,9 +2368,12 @@ function init(){
   /* 초기 상태 반영: 창이 숨겨진 채로 시작하면(is-hidden) 애니메이션을 바로 멈춘다. */
   try { document.documentElement.classList.toggle('is-hidden', !!(document.hidden || document.visibilityState === 'hidden')); } catch (e) {}
   syncCountdown();
+  syncPollTimer();
 }
 
 init();
+/* 서비스 워커(sw.js) 알림 클릭 메시지가 탭을 바꿀 수 있게 작은 연결고리만 노출한다. */
+try { window.__stellSetTab = setTab; } catch (e) {}
 })();
 </script>
 <script>
@@ -1777,6 +2381,14 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     navigator.serviceWorker.register('/sw.js').catch(function(){});
   });
+  /* 알림을 눌러 앱 창이 앞으로 나올 때 → 알림이 가리킨 탭으로 바꿔 준다 */
+  if (navigator.serviceWorker.addEventListener){
+    navigator.serviceWorker.addEventListener('message', function(e){
+      var d = e && e.data;
+      if (!d || d.type !== 'stell:notif-click') return;
+      if (d.tab && typeof window.__stellSetTab === 'function'){ try { window.__stellSetTab(d.tab); } catch (err) {} }
+    });
+  }
 }
 </script>
 </body>

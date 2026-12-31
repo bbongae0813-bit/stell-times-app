@@ -1,8 +1,9 @@
 /* 스텔 타임즈 서비스 워커
    - 앱 설치(PWA) 요건을 채우기 위해 페이지 껍데기와 아이콘·manifest 를 캐시한다.
    - /api/* 요청은 절대 가로채지 않고 항상 네트워크로 통과시킨다(생방송 현황은 늘 최신).
-   - 페이지 이동은 네트워크 우선, 네트워크가 없을 때만 캐시된 껍데기를 보여 준다. */
-const CACHE = 'stell-times-shell-v3';
+   - 페이지 이동은 네트워크 우선, 네트워크가 없을 때만 캐시된 껍데기를 보여 준다.
+   - v1.2.0: 알림 클릭(notificationclick)을 처리해 앱 창을 포커스하거나 해당 주소를 연다. */
+const CACHE = 'stell-times-shell-v4';
 const SHELL = [
   '/',
   '/manifest.json',
@@ -27,6 +28,30 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+  );
+});
+
+/* 알림 클릭: 이미 열린 앱 창이 있으면 그 창을 앞으로 가져오고,
+   없으면 알림에 담긴 주소(없으면 앱 첫 화면)를 새 창에서 연다. */
+self.addEventListener('notificationclick', (event) => {
+  const n = event.notification;
+  const data = (n && n.data) || {};
+  const targetUrl = (data.url && /^https?:\/\//i.test(String(data.url))) ? String(data.url) : '/';
+  try { if (n) n.close(); } catch (e) {}
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        try {
+          if (new URL(c.url).origin === self.location.origin) {
+            if (data.tab && c.postMessage) {
+              try { c.postMessage({ type: 'stell:notif-click', tab: data.tab, url: data.url || '' }); } catch (e) {}
+            }
+            return c.focus().then((f) => f || c).catch(() => c);
+          }
+        } catch (e) {}
+      }
+      return self.clients.openWindow(targetUrl);
+    })
   );
 });
 
