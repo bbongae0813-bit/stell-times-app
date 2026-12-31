@@ -64,12 +64,14 @@ def user_data_dir():
 def data_dir():
     """SQLite 캐시 폴더.
 
-    - DATA_DIR 환경변수가 있으면 그곳.
+    - DATA_DIR(PC·로컬) 또는 STELL_DATA_DIR(Render 등 클라우드) 환경변수가 있으면 그곳.
+      둘 다 있으면 기존 이름인 DATA_DIR 을 먼저 쓴다.
     - 단독 실행 파일(PyInstaller)이면 읽기 전용에 가까운 임시 풀림 폴더(_MEIPASS) 대신
       사용자 폴더(%LOCALAPPDATA%\\StellTimes 등)에 둔다 — 앱을 껐다 켜도 캐시가 남는다.
     - 소스에서 바로 실행할 때는 기존처럼 시스템 임시 폴더.
     """
-    env = os.environ.get("DATA_DIR", "").strip()
+    env = (os.environ.get("DATA_DIR", "").strip()
+           or os.environ.get("STELL_DATA_DIR", "").strip())
     if env:
         return env
     if _is_frozen():

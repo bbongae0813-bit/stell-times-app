@@ -1,5 +1,8 @@
 # Render.com 무료 웹 서비스 설정 (Blueprint)
-# 사용법: Render 대시보드 → New → Blueprint → 이 저장소 선택 → Apply
+# 원클릭 배포: https://render.com/deploy?repo=https://github.com/bbongae0813-bit/stell-times-app
+#   (Render 대시보드 → New + → Blueprint → 이 저장소 선택 → Apply 로도 같은 결과)
+# 배포가 끝나면 https://<name>.onrender.com 주소가 생기고,
+# 그 주소를 안드로이드 크롬·아이폰 사파리에서 열어 홈 화면에 추가(PWA 설치)하면 된다.
 services:
   - type: web
     name: stell-times
@@ -8,13 +11,17 @@ services:
     region: singapore
     branch: main
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4
+    # 무료 플랜은 PORT 를 환경변수로 넣어 준다. gunicorn 은 requirements.txt 에 포함.
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    # 서버가 살아 있으면 {"ok": true} 를 200 으로 돌려준다.
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
-      - key: DATA_DIR
-        value: /tmp/stell-times-data
+      # Render 무료 플랜은 디스크가 임시(/tmp)라 여기 외에는 쓸 수 없다.
+      # app.py 는 DATA_DIR / STELL_DATA_DIR 둘 다 읽는다.
+      - key: STELL_DATA_DIR
+        value: /tmp/stell-times
       - key: HOST
         value: 0.0.0.0

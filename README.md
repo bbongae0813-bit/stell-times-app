@@ -2,13 +2,24 @@
 
 스텔라이브 멤버 14명의 **치지직 생방송 현황**, **실시간 방송 미리보기**, **진짜 치지직 프로필**, **🔥 핫클립(키리누키) 추천**, **공식 공지**, **공식·멤버 X**, **공식·멤버 유튜브 새 영상**, **다가오는 일정**을 한곳에서 보는 허브입니다.
 
+> 📱 **안드로이드·아이폰(모바일) 지원 (v1.2.0)** — 무료 클라우드(Render)에 서버를 한 번 올려 https 주소를 만든 뒤, 안드로이드는 크롬 “앱 설치”, 아이폰은 사파리 “공유(□↑) → 홈 화면에 추가”로 진짜 앱처럼 쓸 수 있어요. → [2장 Render 3분 배포](#2-무료-서버rendercom에-올려서-주소-하나로-어디서나-쓰기) · [3장 폰 설치](#3-폰안드로이드아이폰에-앱처럼-설치하기--pwa)
+
+## v1.2.0 모바일(안드로이드·아이폰) PWA 지원 — 새로 추가
+
+- **모바일 PWA 최적화** — `viewport-fit=cover` + iOS Safari PWA 메타(`apple-mobile-web-app-capable`, `status-bar-style: black-translucent`, `apple-mobile-web-app-title: 스텔 타임즈`, `apple-touch-icon` 180×180, `theme-color`). 노치·홈바 대응 `env(safe-area-inset-top/bottom/left/right)`, `100dvh`(구형 브라우저는 `100vh` 폴백), 가로 넘침 방지(`overflow-x: clip`). 알림 설정 시트의 닫기·스위치·카테고리 버튼을 44px 터치 영역으로 키웠어요.
+- **앱으로 설치 안내** — 안드로이드 크롬·삼성인터넷·엣지의 `beforeinstallprompt`를 붙잡아 화면 아래 1줄 안내 바와 알림 설정 시트의 **📱 앱 설치** 버튼으로 설치 창을 띄웁니다. 아이폰(사파리 등)은 설치 창을 코드로 띄울 수 없어 **“공유(□↑) → 홈 화면에 추가”** 안내를 보여 줍니다. 닫으면 `localStorage`(`stell:install`)에 기억해 다시 조르지 않고, 이미 홈 화면 앱(standalone)으로 열면 안내하지 않아요.
+- **`manifest.json`** — `orientation: portrait`, `lang: ko`, `start_url/scope: /`, `display: standalone`, 192·512 `any` + `maskable` 아이콘(실제 파일 확인).
+- **`sw.js`** — 캐시 `stell-times-shell-v5`(껍데기·manifest·아이콘 캐시, `/api/*`는 항상 네트워크), `notificationclick` 유지.
+- **Render 원클릭 배포** — <https://render.com/deploy?repo=https://github.com/bbongae0813-bit/stell-times-app> (Blueprint, 무료 플랜, `PORT` 바인딩, `gunicorn --timeout 60`, `healthCheckPath: /api/health`, 쓰기 가능한 `STELL_DATA_DIR=/tmp/stell-times`). `app.py`는 `DATA_DIR`과 `STELL_DATA_DIR` 둘 다 읽습니다(PC 실행 방식은 그대로).
+- v1.1.1 램·CPU 최적화(합성 전용 애니메이션, `backdrop-filter` 없음)와 v1.2.0 알림·진동 기능은 그대로 유지합니다.
+
 ## v1.2.0 새 기능 (새 소식 알림 · 진동)
 
 - **실시간 새 소식 감지** — 앱을 보는 동안 60초마다 생방송 현황을 가볍게 확인하고, 새 소식이 필요할 때만 자동 새로고침해 **새로 켜진 생방송 · 새 공식 공지 · 새 유튜브 영상 · 새 X 글**을 감지합니다. 처음 실행(기준선 없음)에서는 지금 항목을 기준선(`localStorage` `stell:notif:seen`)으로만 저장하고 알리지 않아 알림이 쏟아지지 않아요. 여러 건이 한꺼번에 들어오면 `새 소식 3건 · 아야츠노 유니 생방송 외`처럼 **요약 1건**으로 묶습니다.
 - **알림 + 진동 + 알림음** — 모바일 PWA·안드로이드에서는 `navigator.vibrate([120, 60, 120])` 진동과 서비스 워커 `showNotification`(vibrate·tag·data.url, 알림 클릭 시 앱 창 포커스 또는 해당 주소 열기)을 사용합니다. PC(`StellTimes.exe`·WebView2)는 진동 모터가 없어 **Web Audio 짧은 차임**(외부 파일 없는 오실레이터 두 음) + **상단 배너**(진동 ON이면 미세 shake, `prefers-reduced-motion` 존중) + 시스템 알림(권한 허용 시)으로 대신합니다.
 - **알림 설정 패널(헤더 벨 아이콘)** — 전체 알림 ON/OFF(켤 때 시스템 알림 권한 요청), 받을 소식 토글(생방송 시작 · 공식 공지 · 유튜브 · X), **관심 멤버만 받기**, 진동 ON/OFF, 알림음 ON/OFF, **🔔 테스트 알림** 버튼. 설정은 `localStorage`(`stell:notif`)에 저장됩니다.
 - 창이 숨겨진 동안에는 60초 폴링 타이머도 같이 멈춰 v1.1.1의 유휴 CPU·램 최적화를 그대로 유지합니다.
-- `sw.js` 캐시 `stell-times-shell-v4` + `notificationclick` 핸들러 추가.
+- `sw.js` 캐시 `stell-times-shell-v5` + `notificationclick` 핸들러.
 
 ## v1.1.1 최적화 (램·CPU 절감)
 
@@ -46,8 +57,8 @@
 | --- | --- |
 | `app.py` | 독립 Flask 서버. 화면(`/`)·PWA 파일·아이콘 서빙 + `/api/load`, `/api/live`, `/api/refresh`, `/api/health` |
 | `index.html` | 스텔 타임즈 앱 화면(다크/글래스 UI, 12시간제, NEW 배지, 관심 멤버, D-DAY, 검색) |
-| `manifest.json` | PWA 앱 정보(이름·아이콘·standalone) |
-| `sw.js` | Service Worker(앱 설치 요건 + 껍데기 캐시, API는 항상 네트워크 통과) |
+| `manifest.json` | PWA 앱 정보(이름·아이콘·standalone·portrait) |
+| `sw.js` | Service Worker(앱 설치 요건 + 껍데기 v5 캐시, API는 항상 네트워크 통과) |
 | `icons/` | 앱 아이콘 `icon-192.png`, `icon-512.png`, `maskable-192.png`, `maskable-512.png`, `apple-touch-icon.png`, `favicon.png`, 윈도우용 `app.ico`(16·32·48·64·128·256px) |
 | `desktop_app.py` | 데스크톱 단독 창 런처(Flask를 빈 포트에 띄우고 pywebview 창으로 엶) — `StellTimes.exe`의 본체 |
 | `requirements-desktop.txt` | 데스크톱 실행 파일 빌드용 패키지(`flask`, `requests`, `pywebview`, `pyinstaller`) |
@@ -57,7 +68,7 @@
 | `start-mac.command` | 맥용 원클릭 실행 스크립트 |
 | `requirements.txt` | 웹 서버용 파이썬 패키지(`flask`, `requests`, `gunicorn`) |
 | `Procfile` | Heroku/Railway 등에서 쓰는 실행 명령 |
-| `render.yaml` | Render.com 무료 배포 설정(Blueprint) |
+| `render.yaml` | Render.com 무료 배포 설정(Blueprint, 원클릭: <https://render.com/deploy?repo=https://github.com/bbongae0813-bit/stell-times-app>) |
 | `Dockerfile` | 도커로 어디서든 띄울 수 있는 설정 |
 | `scripts/make_icons.py` | 아이콘을 다시 만들 때 쓰는 개발용 스크립트(앱 실행에는 필요 없음) |
 | `installer/StellTimes.wxs` | Windows `.msi` 설치 파일 정의(WiX v4+ 문법, per-user 설치, 바탕화면·시작 메뉴 바로가기) |
@@ -102,6 +113,7 @@ python app.py
 | `HOST` | `127.0.0.1` (단, `PORT`가 주입된 클라우드에서는 `0.0.0.0`) | 접속을 받을 주소 |
 | `AUTO_OPEN` | (없음) | `1`이면 서버가 뜬 뒤 기본 브라우저를 자동으로 엽니다. |
 | `DATA_DIR` | 시스템 임시 폴더 | 뉴스·생방송 캐시 SQLite 파일이 저장되는 곳 |
+| `STELL_DATA_DIR` | (없음) | `DATA_DIR`이 없을 때 대신 쓰는 캐시 폴더 (Render 등 클라우드용 별칭) |
 
 ---
 
@@ -113,7 +125,7 @@ python app.py
 
 ### 1단계 — GitHub에 이 폴더 올리기
 
-가장 쉬운 방법(웹 사이트에서 드래그):
+이미 <https://github.com/bbongae0813-bit/stell-times-app> 저장소에 올라가 있으니, 내 저장소로 복사(포크)하거나 그대로 써도 됩니다. 직접 올리는 경우:
 
 1. <https://github.com/new> 에서 새 저장소를 만듭니다. 이름 예: `stell-times-app`, 공개(Public)로 둡니다.
 2. 저장소 첫 화면의 **“uploading an existing file”** 링크를 누릅니다.
@@ -122,19 +134,24 @@ python app.py
 
 > `git`을 쓸 줄 아시면: 폴더에서 `git init` → `git add .` → `git commit -m "first"` → `git branch -M main` → `git remote add origin <저장소 주소>` → `git push -u origin main`.
 
-### 2단계 — Render에 배포하기
+### 2단계 — Render에 배포하기 (원클릭, 약 3분)
 
-1. <https://render.com> 에 가입/로그인합니다.
-2. 대시보드에서 **New + → Blueprint**를 누릅니다. (또는 **New + → Web Service**로 직접 만들어도 됩니다.)
-3. 방금 만든 GitHub 저장소를 연결(Connect)합니다. 저장소에 `render.yaml`이 있으면 설정이 자동으로 채워집니다.
-4. **Apply / Deploy**를 누르고 2~3분 기다립니다.
-   - 직접 Web Service로 만들 경우: Runtime **Python**, Build Command `pip install -r requirements.txt`, Start Command `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4`, Instance Type **Free**.
-5. 배포가 끝나면 화면 위쪽에 **`https://stell-times.onrender.com`** 같은 주소가 나옵니다. 이 주소를 폰·PC 브라우저에 입력하면 됩니다.
+가장 빠른 방법 — 아래 버튼을 누르면 Render Blueprint 화면이 바로 열립니다:
+
+**▶ <https://render.com/deploy?repo=https://github.com/bbongae0813-bit/stell-times-app>**
+
+1. Render 가입/로그인(이메일 또는 GitHub 계정, 무료) 후 저장소 접근을 허용합니다.
+2. `render.yaml` 설정이 자동으로 채워집니다 — 서비스 `stell-times`, 무료 플랜, `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60`, 헬스 체크 `/api/health`.
+3. **Apply / Deploy**를 누르고 2~3분 기다립니다.
+
+직접 만들고 싶다면: <https://render.com> → **New + → Blueprint** → 이 저장소 선택 → Apply (또는 **New + → Web Service**로 Runtime **Python**, Build Command `pip install -r requirements.txt`, Start Command `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60`, Instance Type **Free**).
+4. 배포가 끝나면 화면 위쪽에 **`https://<이름>.onrender.com`** 같은 주소가 나옵니다. 이 주소를 폰·PC 브라우저에 입력하면 됩니다.
 
 > **무료 플랜 참고**
 > - 15분쯤 아무도 접속하지 않으면 서버가 잠들고, 다음 첫 접속 때 깨어나는 데 **30~60초** 걸립니다. 한 번 깨어나면 다시 빠릅니다.
-> - 무료 플랜은 디스크가 임시 저장소라 재배포/재시작 때 캐시가 비워집니다. 앱이 다시 소식을 받아오면 되므로 사용에는 문제없습니다.
+> - 무료 플랜은 디스크가 임시 저장소(`/tmp`)라 재배포/재시작 때 캐시가 비워집니다. `render.yaml`은 캐시 폴더로 `STELL_DATA_DIR=/tmp/stell-times`를 넣습니다. 앱이 다시 소식을 받아오면 되므로 사용에는 문제없습니다.
 > - 배포 후 `render.yaml`의 `name`을 바꾸면 주소가 그 이름으로 만들어집니다.
+> - `app.py`는 `PORT`·`HOST=0.0.0.0` 환경변수를 그대로 받아 쓰고, `/api/health`가 `{"ok": true}`를 돌려줍니다.
 
 ### 다른 무료 서버를 쓴다면
 
@@ -142,17 +159,31 @@ python app.py
 
 ---
 
-## 3. 폰(안드로이드)에 앱처럼 설치하기 — PWA
+## 3. 폰(안드로이드·아이폰)에 앱처럼 설치하기 — PWA
 
 **HTTPS 주소**(2장의 Render 주소)로 접속할 때 가장 잘 됩니다. (같은 와이파이의 `http://192.168.x.x:5050` 주소는 브라우저 보안 규칙 때문에 앱 설치가 안 될 수 있습니다.)
 
-1. **크롬(Chrome)** 앱에서 배포 주소(예: `https://stell-times.onrender.com`)를 엽니다.
-2. 오른쪽 위 **⋮ (메뉴)** 를 누릅니다.
-3. **“앱 설치”** 또는 **“홈 화면에 추가” → “설치”** 를 선택합니다.
+### 안드로이드 (크롬 · 삼성 인터넷 · 엣지)
+
+1. **크롬(Chrome)** 앱에서 배포 주소를 엽니다.
+2. 화면 아래에 뜨는 **1줄 “스텔 타임즈를 홈 화면에 추가…” 안내 바의 [설치]** 버튼을 누르거나, 오른쪽 위 **⋮ (메뉴) → “앱 설치” / “홈 화면에 추가” → “설치”** 를 선택합니다.
+   - 헤더의 벨 아이콘(알림 설정) 안에도 **📱 앱으로 설치** 버튼이 있어요. (안내 바를 닫아도 여기서 언제든 설치할 수 있고, 닫은 기억은 `localStorage`에 남습니다.)
    - 메뉴에 항목이 안 보이면 같은 메뉴의 **“PC용 사이트”** 가 꺼져 있는지 확인하고, 페이지를 한 번 새로고침해 보세요.
-4. 홈 화면(또는 앱 목록)에 **스텔 타임즈** 달·별 아이콘이 생깁니다. 누르면 주소창 없는 앱 화면으로 열리고, 최근 앱 목록에서도 다른 앱처럼 보입니다.
+3. 홈 화면(또는 앱 목록)에 **스텔 타임즈** 달·별 아이콘이 생깁니다. 누르면 주소창 없는 앱 화면으로 열리고, 최근 앱 목록에서도 다른 앱처럼 보입니다.
+4. 안드로이드 PWA에서는 **진동**(`navigator.vibrate`)과 **시스템 알림**(Service Worker `showNotification`)이 함께 동작합니다.
 
 > 삼성 인터넷 브라우저도 **메뉴 → “앱 추가” / “홈 화면에 추가”** 로 비슷하게 설치할 수 있습니다. 파이어폭스는 홈 화면에 바로가기만 추가됩니다.
+
+### 아이폰 · 아이패드 (Safari)
+
+Apple 정책상 아이폰은 무료로 만든 `.ipa`를 직접 배포·설치할 수 없습니다. 그래서 아이폰에서는 **Safari의 “홈 화면에 추가”(PWA)** 가 정식 무료 방법이에요.
+
+1. **Safari**로 배포 주소를 엽니다.
+2. 화면 아래 **공유 버튼(□↑)** 을 누릅니다.
+3. 메뉴를 내려 **“홈 화면에 추가”** 를 누르고 **추가**를 누릅니다.
+4. 홈 화면에 생긴 **스텔 타임즈** 아이콘으로 열면 주소창 없는 앱 화면이 됩니다.
+
+> 아이폰 PWA 제약: **진동은 되지 않을 수 있고**, 시스템 알림은 홈 화면에 추가한 뒤 **iOS 16.4 이상**에서만 제한적으로 동작합니다(설정에서 알림 허용 필요). 앱 안에서는 아이폰으로 열면 “공유(□↑) → 홈 화면에 추가” 안내 바가 자동으로 뜹니다.
 
 ---
 
@@ -215,7 +246,7 @@ python -m venv .venv-build
 
 ## 6. 진짜 `.apk` 설치 파일로 만드는 법 (PWABuilder)
 
-“Play 스토어에 올리고 싶다” 또는 “APK 파일을 폰으로 직접 보내 설치하고 싶다”는 경우에는 **PWABuilder**라는 무료 공식 도구를 쓰면 됩니다. 우리가 만든 앱은 이미 PWA 요건(manifest·service worker·아이콘)을 갖추고 있어서 **배포 주소만 넣으면** APK 초안을 만들어 줍니다.
+“Play 스토어에 올리고 싶다” 또는 “APK 파일을 폰으로 직접 보내 설치하고 싶다”는 경우에는 **PWABuilder**라는 무료 공식 도구를 쓰면 됩니다. 우리가 만든 앱은 이미 PWA 요건(manifest·service worker·아이콘)을 갖추고 있어서 **서버 주소만 넣으면** APK 초안을 만들어 줍니다. (아이폰 `.ipa`는 Apple 정책상 무료 직접 배포가 불가능해요 — 아이폰은 3장의 Safari “홈 화면에 추가”를 쓰세요.)
 
 ### 순서
 
@@ -249,7 +280,8 @@ python -m venv .venv-build
 - **브라우저가 안 열려요** → 주소창에 직접 `http://127.0.0.1:5050/` 을 입력하세요. 서버는 검은 창이 켜져 있는 동안만 동작합니다.
 - **화면은 뜨는데 소식이 비어 보여요** → 오른쪽 위 새로고침(↻)을 누르거나 잠시 기다려 보세요. 인터넷이 안 되거나 외부 소스(치지직 현황·X RSS·YouTube RSS·스텔라이브 공지)가 잠시 응답하지 않으면, 내장된 기본 소식을 보여 줍니다.
 - **Render 첫 접속이 너무 느려요** → 무료 플랜의 잠들기 기능 때문입니다. 자주 쓰신다면 유료 인스턴스나 다른 상시 서버를 쓰시면 해결됩니다.
-- **폰에서 “앱 설치” 메뉴가 안 보여요** → HTTPS 주소인지 확인하고, 크롬에서 페이지를 새로고침한 뒤 다시 메뉴를 열어 보세요. 그래도 안 되면 “홈 화면에 추가”로도 바로가기가 만들어집니다.
+- **폰에서 “앱 설치” 메뉴가 안 보여요** → HTTPS 주소인지 확인하고, 크롬에서 페이지를 새로고침한 뒤 다시 메뉴를 열어 보세요. 그래도 안 되면 “홈 화면에 추가”로도 바로가기가 만들어집니다(안드로이드). 아이폰은 Safari의 공유(□↑) → “홈 화면에 추가”를 쓰세요.
+- **아이폰에서 알림·진동이 안 와요** → Apple 제약으로 진동은 지원되지 않을 수 있고, 시스템 알림은 홈 화면에 추가한 PWA에서 iOS 16.4 이상 + 알림 허용 시에만 제한적으로 동작합니다. 화면 배너·알림음은 그대로 동작해요.
 - **검색·관심 멤버·읽음 표시가 기기마다 달라요** → 그 정보는 각 기기의 브라우저 저장공간에 저장되기 때문에 기기끼리 동기화되지는 않습니다.
 - **`StellTimes.exe` 를 켰는데 창이 안 떠요** → 먼저 Microsoft Edge WebView2 Runtime 이 설치되어 있는지 확인하세요(위 5장). 실행 기록은 `%LOCALAPPDATA%\StellTimes\desktop.log` 에 남습니다.
 - **실행 파일 첫 실행 때 “Windows의 PC 보호”가 떠요** → 서명하지 않은 개인 빌드라서 나오는 안내입니다. **추가 정보 → 실행**을 누르면 됩니다.

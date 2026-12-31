@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#09090f" media="(prefers-color-scheme: dark)">
 <title>스텔 타임즈</title>
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" href="/icons/favicon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -117,7 +118,7 @@
 [hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
 body{
-  margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+  margin:0; min-height:100vh; min-height:100dvh; background:var(--bg); color:var(--ink);
   font-family:var(--sans); font-size:15.5px; line-height:1.55; letter-spacing:-.005em;
   overflow-x:hidden; overflow-x:clip;
   -webkit-tap-highlight-color:transparent;
@@ -134,7 +135,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 time{font:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 .num{font-family:var(--cond);font-weight:700;letter-spacing:.01em;line-height:1;font-variant-numeric:tabular-nums}
-.wrap{max-width:1120px;margin:0 auto;padding:0 var(--pad)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 var(--pad);padding:0 max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left))}
 
 /* ── 앱 탑바 ─────────────────────────────────── */
 .appbar{
@@ -632,13 +633,13 @@ html.is-hidden *,html.is-hidden *::before,html.is-hidden *::after{animation-play
 .nb-text{display:flex;flex-direction:column;min-width:0;gap:1px;flex:1}
 .nb-title{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nb-body{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.nb-close{flex:0 0 auto;width:40px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.nb-close{flex:0 0 auto;width:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .nb-close svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
 html.nopen,html.nopen body{overflow:hidden}
 .nmodal{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center}
 .nmodal-bg{position:absolute;inset:0;background:rgba(5,6,12,.58)}
 .nsheet{
-  position:relative;z-index:1;width:min(460px, 100%);max-height:min(86vh, 660px);overflow:auto;
+  position:relative;z-index:1;width:min(460px, 100%);max-height:min(86vh, 660px);max-height:min(86dvh, 660px);overflow:auto;
   background:var(--surface-flat);border:1px solid var(--hairline-2);border-radius:22px 22px 0 0;
   padding:4px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:var(--shadow);
   animation:sheetIn .2s ease-out;
@@ -646,16 +647,16 @@ html.nopen,html.nopen body{overflow:hidden}
 @keyframes sheetIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 .nsheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0 4px}
 .nsheet-head h2{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em}
-.nclose{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);background:var(--surface);flex:0 0 auto}
+.nclose{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);background:var(--surface);flex:0 0 auto;margin-right:-6px}
 .nclose svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
 .nrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--hairline)}
 .nrow-main{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
 .nrow-t{font-size:14px;font-weight:700;color:var(--ink)}
 .nrow-d{font-size:12px;font-weight:500;line-height:1.4;color:var(--muted)}
-.nlink{margin-left:5px;font-size:12px;font-weight:800;color:var(--accent);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
-.nsw{position:relative;flex:0 0 auto;width:46px;height:28px;display:inline-block;cursor:pointer}
+.nlink{display:inline-block;margin-left:5px;padding:10px 4px;margin-top:-10px;margin-bottom:-10px;font-size:12px;font-weight:800;color:var(--accent);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.nsw{position:relative;flex:0 0 auto;width:50px;height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .nsw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.nsw-track{position:absolute;inset:0;border-radius:999px;background:var(--hairline-2);transition:background-color .15s ease;pointer-events:none}
+.nsw-track{position:absolute;left:2px;right:2px;top:8px;bottom:8px;border-radius:999px;background:var(--hairline-2);transition:background-color .15s ease;pointer-events:none}
 .nsw-track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .15s ease}
 .nsw input:checked + .nsw-track{background:var(--accent)}
 .nsw input:checked + .nsw-track::after{transform:translateX(18px)}
@@ -663,7 +664,7 @@ html.nopen,html.nopen body{overflow:hidden}
 .nsec-t{padding:12px 0 6px;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--muted)}
 .ngrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 10px}
 .ngrid.dim{opacity:.45}
-.ncat{position:relative;display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 10px;border-radius:14px;border:1px solid var(--hairline);background:var(--surface);font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center}
+.ncat{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border-radius:14px;border:1px solid var(--hairline);background:var(--surface);font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center}
 .ncat input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .ncat-t{pointer-events:none}
 .ncat input:checked + .ncat-t{color:var(--accent)}
@@ -672,6 +673,31 @@ html.nopen,html.nopen body{overflow:hidden}
 .nbtn-test{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:12px 0 10px;border-radius:14px;background:var(--accent);color:var(--bg);font-size:14px;font-weight:800}
 .nbtn-test:active{transform:scale(.985)}
 .nnote{margin:0;font-size:11.5px;font-weight:500;line-height:1.5;color:var(--muted)}
+.nbtn-install{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:800;white-space:nowrap}
+.nbtn-install:active{transform:scale(.96)}
+/* ── 모바일 PWA 설치 안내 1줄 바 (안드로이드 beforeinstallprompt · 아이폰 공유 → 홈 화면에 추가) ── */
+.installtip{
+  position:fixed;left:50%;transform:translateX(-50%);z-index:66;
+  bottom:calc(84px + env(safe-area-inset-bottom));
+  width:min(520px, calc(100vw - 24px));display:flex;align-items:center;gap:6px;
+  padding:4px 4px 4px 12px;border-radius:18px;
+  background:var(--surface-flat);border:1px solid var(--accent);box-shadow:var(--shadow);
+  animation:itIn .22s ease-out;
+}
+@keyframes itIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.it-ico{flex:0 0 auto;font-size:16px;line-height:1}
+.it-text{flex:1;min-width:0;font-size:12.5px;font-weight:700;line-height:1.4;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.it-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:12px;background:var(--accent);color:var(--bg);font-size:13px;font-weight:800;white-space:nowrap}
+.it-btn:active{transform:scale(.96)}
+.it-close{flex:0 0 auto;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--muted)}
+.it-close svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
+html.installtip .toast{bottom:calc(142px + env(safe-area-inset-bottom))}
+html.installtip .colophon{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+@media (min-width: 900px){
+  .installtip{bottom:24px}
+  html.installtip .toast{bottom:96px}
+  html.installtip .colophon{padding-bottom:36px}
+}
 @media (min-width: 600px){
   .nmodal{align-items:center}
   .nsheet{border-radius:22px;padding-bottom:18px}
@@ -680,8 +706,10 @@ html.nopen,html.nopen body{overflow:hidden}
   .thumbbox img,.skel-thumb,.skel-line{transition:none !important;animation:none !important}
   .clipcard{transition:none !important}
   .clipcard:active{transform:none !important}
-  .nbanner,.nbanner.shake,.nsheet{animation:none !important}
+  .nbanner,.nbanner.shake,.nsheet,.installtip{animation:none !important}
   .nsw-track,.nsw-track::after{transition:none !important}
+  .it-btn,.it-close,.nbtn-install{transition:none !important}
+  .it-btn:active,.nbtn-install:active{transform:none !important}
 }
 </style>
 </head>
@@ -740,7 +768,7 @@ html.nopen,html.nopen body{overflow:hidden}
 
 <footer class="colophon">
   <div class="wrap">
-    <p class="foot-note">스텔 타임즈는 스텔라이브 팬이 만든 뉴스·방송 허브 앱이에요. 새 소식은 화면을 열거나 ‘새로고침’을 누를 때 확인하고, 브라우저 메뉴의 ‘홈 화면에 추가’ 또는 ‘앱 설치’로 진짜 앱처럼 열 수 있어요.</p>
+    <p class="foot-note">스텔 타임즈는 스텔라이브 팬이 만든 뉴스·방송 허브 앱이에요. 새 소식은 화면을 열거나 ‘새로고침’을 누를 때 확인하고, 안드로이드는 ‘앱 설치’, 아이폰은 공유(□↑) → ‘홈 화면에 추가’로 진짜 앱처럼 열 수 있어요.</p>
     <p class="foot-src"><span class="foot-ver">v1.2.0</span>소스 · 스텔 DB(치지직 생방송) · teapawt(X) · YouTube RSS · 스텔라이브 공지 · 치지직 공개 API(프로필·방송 미리보기·클립) · YouTube 검색(키리누키)</p>
     <div class="foot-check">
       <span>마지막 확인 <b id="lastcheck">—</b></span>
@@ -797,12 +825,28 @@ html.nopen,html.nopen body{overflow:hidden}
       </div>
       <label class="nsw"><input type="checkbox" data-ntog="sound" aria-label="알림음"><span class="nsw-track" aria-hidden="true"></span></label>
     </div>
+    <div class="nrow" id="installRow">
+      <div class="nrow-main">
+        <span class="nrow-t">📱 앱으로 설치</span>
+        <span class="nrow-d" id="installNote">홈 화면에 추가하면 주소창 없는 앱처럼 열려요</span>
+      </div>
+      <button class="nbtn-install" id="installBtn" type="button" data-action="install-app" hidden>앱 설치</button>
+    </div>
     <button class="nbtn-test" type="button" data-action="notif-test">🔔 테스트 알림</button>
     <p class="nnote">PC는 진동 모터가 없어 알림음·배너·시스템 알림으로 대신 오고, 안드로이드 폰은 진동과 함께 와요. 아이폰은 홈 화면에 추가한 PWA에서만 시스템 알림이 제한적으로 동작해요.</p>
   </section>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<div id="installTip" class="installtip" role="region" aria-label="앱 설치 안내" hidden>
+  <span class="it-ico" aria-hidden="true">📲</span>
+  <span class="it-text" id="installTipText">공유(□↑) → 홈 화면에 추가하면 앱처럼 열려요</span>
+  <button class="it-btn" id="installTipBtn" type="button" data-action="install-app" hidden>설치</button>
+  <button class="it-close" type="button" data-action="install-dismiss" aria-label="설치 안내 닫기">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+  </button>
+</div>
 
 <script>
 (function(){
@@ -1436,6 +1480,7 @@ function syncNotifUI(){
 function openNotifPanel(){
   var m = $('#notifModal'); if (!m) return;
   syncNotifUI();
+  syncInstallUI();
   m.hidden = false;
   S.notifOpen = true;
   try { document.documentElement.classList.add('nopen'); } catch (e) {}
@@ -1496,6 +1541,105 @@ function syncPollTimer(){
     pollTimer = null;
   }
 }
+
+/* ───────────────────────────── 모바일 PWA 설치 안내 ─────────────────────────────
+   - 안드로이드(크롬·삼성인터넷·엣지): beforeinstallprompt 를 붙잡아 ‘설치’ 버튼으로 설치 창을 띄운다.
+   - 아이폰(사파리 등): 설치는 코드로 띄울 수 없어 "공유(□↑) → 홈 화면에 추가" 안내를 보여 준다.
+   - 닫으면 localStorage 'stell:install' 에 기억해 다시 조르지 않는다. 이미 앱(standalone)으로 열면 안내하지 않는다.
+   - v1.1.1 최적화 유지: 새 타이머를 만들지 않고, 상태가 바뀔 때만 DOM 을 손본다. */
+var IKEY = 'stell:install';
+var INSTALL = { prompt: null, dismissed: false };
+function uaString(){ try { return String((typeof navigator !== 'undefined' && navigator && navigator.userAgent) || ''); } catch (e) { return ''; } }
+function isStandalone(){
+  try {
+    if (typeof navigator !== 'undefined' && navigator && navigator.standalone === true) return true;
+    if (window.matchMedia){
+      if (window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+function isIOS(){
+  var ua = uaString();
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  try { return /Macintosh/.test(ua) && typeof navigator !== 'undefined' && navigator && navigator.maxTouchPoints > 1; } catch (e) {}
+  return false;
+}
+function isIOSLinkInApp(){
+  return /KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER\(inapp|DaumApps|Twitter/i.test(uaString());
+}
+function installDismissed(){ return INSTALL.dismissed || store.get(IKEY) === '1'; }
+function loadInstallState(){ INSTALL.dismissed = (store.get(IKEY) === '1'); }
+
+function syncInstallUI(){
+  var standalone = isStandalone();
+  var canPrompt = !!INSTALL.prompt;
+  var ios = isIOS() && !isIOSLinkInApp();
+  var note = $('#installNote'), btn = $('#installBtn');
+  if (note){
+    note.textContent = standalone ? '이미 앱으로 설치되어 열리고 있어요'
+      : canPrompt ? '홈 화면에 추가해 주소창 없는 앱처럼 열어요'
+      : ios ? '사파리 공유(□↑) → 홈 화면에 추가로 설치해요'
+      : '브라우저 메뉴의 ‘앱 설치’ 또는 ‘홈 화면에 추가’로 설치할 수 있어요';
+  }
+  if (btn) btn.hidden = !(canPrompt && !standalone);
+  var showTip = !standalone && !installDismissed() && (canPrompt || ios);
+  var tip = $('#installTip');
+  if (tip){
+    if (showTip){
+      var tx = $('#installTipText');
+      if (tx) tx.textContent = canPrompt ? '스텔 타임즈를 홈 화면에 추가하고 앱처럼 열어요' : '공유(□↑) → 홈 화면에 추가하면 앱처럼 열려요';
+      var tb = $('#installTipBtn'); if (tb) tb.hidden = !canPrompt;
+      tip.hidden = false;
+    } else {
+      tip.hidden = true;
+    }
+  }
+  try { document.documentElement.classList.toggle('installtip', !!(showTip && tip && !tip.hidden)); } catch (e) {}
+}
+
+function promptInstall(){
+  var ev = INSTALL.prompt;
+  if (!ev){ syncInstallUI(); return; }
+  INSTALL.prompt = null;   /* beforeinstallprompt 이벤트는 한 번만 prompt() 할 수 있다 */
+  function done(choice){
+    try {
+      var outcome = (choice && typeof choice === 'object') ? choice.outcome : choice;
+      if (outcome === 'accepted'){
+        INSTALL.dismissed = true; store.set(IKEY, '1');
+        toast('홈 화면에 추가되었어요');
+      }
+    } catch (e) {}
+    syncInstallUI();
+  }
+  try {
+    var res = (typeof ev.prompt === 'function') ? ev.prompt() : null;
+    var choice = (res && typeof res.then === 'function') ? res : ev.userChoice;
+    if (choice && typeof choice.then === 'function') choice.then(done).catch(function(){ syncInstallUI(); });
+    else done(null);
+  } catch (e) { syncInstallUI(); }
+}
+
+function dismissInstallTip(){
+  INSTALL.dismissed = true; store.set(IKEY, '1');
+  syncInstallUI();
+}
+
+/* 설치 창을 띄울 수 있는 브라우저(크롬·삼성인터넷·엣지)는 이 이벤트를 준다 */
+try {
+  if (typeof window !== 'undefined' && window.addEventListener){
+    window.addEventListener('beforeinstallprompt', function(e){
+      try { if (e && e.preventDefault) e.preventDefault(); } catch (err) {}
+      INSTALL.prompt = e;
+      syncInstallUI();
+    });
+    window.addEventListener('appinstalled', function(){
+      INSTALL.prompt = null; INSTALL.dismissed = true; store.set(IKEY, '1');
+      syncInstallUI();
+    });
+  }
+} catch (e) {}
 
 /* ───────────────────────────── 미리보기 조각 ───────────────────────────── */
 function catLabel(c){ if (!c) return ''; var s = String(c).trim(); return s.toLowerCase() === 'talk' ? '토크' : s; }
@@ -2303,6 +2447,8 @@ function bind(){
       else if (a === 'notif-perm') askNotifPermission();
       else if (a === 'notif-dismiss') hideBanner();
       else if (a === 'notif-open') activateAlert(ALERT.cur);
+      else if (a === 'install-app') promptInstall();
+      else if (a === 'install-dismiss') dismissInstallTip();
       else if (a === 'clips-refresh'){
         if (!CLIP_FETCHING[S.clipsPeriod]){ fetchClips(S.clipsPeriod, true); toast('핫클립을 다시 찾고 있어요'); }
       }
@@ -2353,6 +2499,7 @@ function bind(){
 function init(){
   loadLocal();
   loadNotifSettings();
+  loadInstallState();
   ALERT.seen = loadSeen() || { v: 1, live: null, news: null, x: null, yt: null };
   var boot = window.initialData ? normalize(window.initialData) : normalize(FALLBACK);
   if (!boot.news.length && FALLBACK.news && FALLBACK.news.length) boot.news = FALLBACK.news;
@@ -2362,6 +2509,7 @@ function init(){
   rebuildMap();
   bind();
   renderAll();
+  syncInstallUI();
   loadAll();
   pingLive();
 
