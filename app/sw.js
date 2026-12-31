@@ -1,9 +1,9 @@
-/* 스텔 타임즈 모바일(정적 GitHub Pages) 서비스 워커 — 캐시 stell-times-mobile-v2
+/* 스텔 타임즈 모바일(정적 GitHub Pages) 서비스 워커 — 캐시 stell-times-mobile-v3
    - 앱 껍데기(HTML · manifest · 아이콘)만 캐시한다.
    - ./data/*.json (load · live · clips-*) 은 항상 네트워크 우선: GitHub Pages 가 10분마다 새로 올린
      최신 JSON 을 받고, 오프라인일 때만 마지막으로 받아 둔 사본을 보여 준다.
    - notificationclick 유지: 알림을 누르면 열린 앱 창을 앞으로 가져오거나 알림의 주소를 연다. */
-const CACHE = 'stell-times-mobile-v2';
+const CACHE = 'stell-times-mobile-v3';
 const BASE = new URL('./', self.location.href).href;   /* .../stell-times-app/app/ */
 const SHELL = [
   './',
