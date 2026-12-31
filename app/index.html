@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f5f6fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#09090f" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#09090f">
 <title>스텔 타임즈</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
@@ -27,8 +26,7 @@
 
   고른 것: 1) 심야 콘서트 백스테이지 × 슬릭한 글래스 스트리밍 허브.
   - 바탕은 깊은 밤하늘 옵시디언(#09090f~#0f101a)에 보라(#7c5cff)·시안(#38bdf8)·핑크(#ff4d7d)
-    오로라가 은은하게 번진다. 라이트 모드는 같은 무대에 조명을 환히 켠 펄 화이트(#f5f6fb)에
-    프로스트 화이트 글래스 카드.
+    오로라가 은은하게 번진다. 모바일 앱은 폰의 시스템 테마와 무관하게 이 옵시디언 다크 무대로 고정한다.
   - 표면은 반투명 글래스(다크 rgba(255,255,255,.05) + 1px 헤어라인 rgba(255,255,255,.09),
     라이트 rgba(255,255,255,.72) + rgba(18,20,45,.08))에 모서리는 18~22px 둥글게.
   - 글자는 Pretendard로 또렷하게, 숫자(시청자 수·D-DAY·카운트다운·시각)만 Barlow Condensed로
@@ -39,80 +37,43 @@
     이어서 공지·새 영상·다가오는 일정 글래스 패널.
 */
 :root{
-  color-scheme:light dark;
-  --bg:#f5f6fb;
-  --bg-2:#eceef7;
-  --surface:rgba(255,255,255,.72);
-  --surface-2:rgba(255,255,255,.9);
-  --surface-flat:#fbfbfe;
-  --hairline:rgba(18,20,45,.08);
-  --hairline-2:rgba(18,20,45,.14);
-  --ink:#0f1226;
-  --ink-2:#333850;
-  --muted:#585e76;
-  --accent:#5a3df0;
-  --accent-2:#0b6fd8;
-  --accent-soft:rgba(90,61,240,.10);
-  --live:#d81b60;
-  --live-ink:#b80e48;
+  color-scheme:dark;
+  --bg:#09090f;
+  --bg-2:#0f101a;
+  --surface:rgba(255,255,255,.05);
+  --surface-2:rgba(255,255,255,.085);
+  --surface-flat:#12131f;
+  --hairline:rgba(255,255,255,.09);
+  --hairline-2:rgba(255,255,255,.16);
+  --ink:#f3f4fb;
+  --ink-2:#c6cae0;
+  --muted:#9aa1bd;
+  --accent:#a893ff;
+  --accent-2:#67d5ff;
+  --accent-soft:rgba(168,147,255,.14);
+  --live:#ff4d7d;
+  --live-ink:#ff7a9e;
   --live-solid:#d81b60;
-  --live-soft:rgba(232,23,93,.10);
-  --live-line:rgba(232,23,93,.30);
-  --live-ring:rgba(216,27,96,.45);
-  --gold:#8a5700;
+  --live-soft:rgba(255,77,125,.14);
+  --live-line:rgba(255,77,125,.42);
+  --live-ring:rgba(255,77,125,.55);
+  --gold:#f2c56b;
   --gold-fill:#f2c56b;
   --gold-ink:#1a1405;
-  --grad-a:#5a3df0;
-  --grad-b:#0b6fd8;
-  --tag-violet-bg:rgba(91,61,240,.10); --tag-violet-ink:#4b30d4;
-  --tag-cyan-bg:rgba(11,116,224,.10);  --tag-cyan-ink:#0a5fc2;
-  --tag-pink-bg:rgba(232,23,93,.10);   --tag-pink-ink:#bc0f4d;
-  --shadow:0 14px 34px rgba(31,35,90,.10);
-  --shadow-sm:0 3px 12px rgba(31,35,90,.07);
-  --aurora-1:rgba(124,92,255,.22);
-  --aurora-2:rgba(56,189,248,.20);
-  --aurora-3:rgba(255,77,125,.16);
-  --bar-bg:rgba(249,250,254,.97);
+  --grad-a:#6d4bff;
+  --grad-b:#0f6bc4;
+  --tag-violet-bg:rgba(168,147,255,.16); --tag-violet-ink:#c3b4ff;
+  --tag-cyan-bg:rgba(103,213,255,.14);   --tag-cyan-ink:#7fdcff;
+  --tag-pink-bg:rgba(255,77,125,.14);    --tag-pink-ink:#ff9cba;
+  --shadow:0 18px 44px rgba(0,0,0,.50);
+  --shadow-sm:0 4px 16px rgba(0,0,0,.35);
+  --aurora-1:rgba(124,92,255,.32);
+  --aurora-2:rgba(56,189,248,.24);
+  --aurora-3:rgba(255,77,125,.20);
+  --bar-bg:rgba(11,12,20,.97);
   --pad:16px;
   --sans:'Pretendard', sans-serif;
   --cond:'Barlow Condensed', 'Pretendard', sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#09090f;
-    --bg-2:#0f101a;
-    --surface:rgba(255,255,255,.05);
-    --surface-2:rgba(255,255,255,.085);
-    --surface-flat:#12131f;
-    --hairline:rgba(255,255,255,.09);
-    --hairline-2:rgba(255,255,255,.16);
-    --ink:#f3f4fb;
-    --ink-2:#c6cae0;
-    --muted:#9aa1bd;
-    --accent:#a893ff;
-    --accent-2:#67d5ff;
-    --accent-soft:rgba(168,147,255,.14);
-    --live:#ff4d7d;
-    --live-ink:#ff7a9e;
-    --live-solid:#d81b60;
-    --live-soft:rgba(255,77,125,.14);
-    --live-line:rgba(255,77,125,.42);
-    --live-ring:rgba(255,77,125,.55);
-    --gold:#f2c56b;
-    --gold-fill:#f2c56b;
-    --gold-ink:#1a1405;
-    --grad-a:#6d4bff;
-    --grad-b:#0f6bc4;
-    --tag-violet-bg:rgba(168,147,255,.16); --tag-violet-ink:#c3b4ff;
-    --tag-cyan-bg:rgba(103,213,255,.14);   --tag-cyan-ink:#7fdcff;
-    --tag-pink-bg:rgba(255,77,125,.14);    --tag-pink-ink:#ff9cba;
-    --shadow:0 18px 44px rgba(0,0,0,.50);
-    --shadow-sm:0 4px 16px rgba(0,0,0,.35);
-    --aurora-1:rgba(124,92,255,.32);
-    --aurora-2:rgba(56,189,248,.24);
-    --aurora-3:rgba(255,77,125,.20);
-    --bar-bg:rgba(11,12,20,.97);
-  }
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
