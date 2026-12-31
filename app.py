@@ -466,6 +466,21 @@ def _get(url, timeout=5.0):
 
 
 # ---------------------------------------------------------------- 소스 가져오기
+_CHZZK_CHANNEL_RE = re.compile(r"^[0-9a-f]{32}$")
+
+
+def _chzzk_live_url(channel_id):
+    """치지직 라이브 페이지 주소.
+
+    치지직 라이브 주소는 방송 번호(liveId, 숫자)가 아니라 채널 ID(32자리 hex)를 쓴다.
+    `https://chzzk.naver.com/live/<liveId>` 는 '존재하지 않는 채널'로 열린다.
+    """
+    cid = str(channel_id or "").strip().lower()
+    if not _CHZZK_CHANNEL_RE.match(cid):
+        return ""
+    return "https://chzzk.naver.com/live/" + cid
+
+
 def _chzzk_live_detail(cid):
     """치지직 공개 API — 방송 중인 채널의 실시간 방송 정보(썸네일·제목·시청자·카테고리)."""
     r = _HTTP.get(
@@ -492,7 +507,9 @@ def fetch_live():
             continue
         found += 1
         if v.get("live"):
-            cid = str(v.get("channelId") or ent["chzzk"])
+            cid = str(v.get("channelId") or ent["chzzk"]).strip().lower()
+            if not _CHZZK_CHANNEL_RE.match(cid):
+                cid = str(ent["chzzk"]).strip().lower()
             items[ent["key"]] = {
                 "live": True,
                 "title": str(v.get("title") or "").strip()[:150],
@@ -500,7 +517,7 @@ def fetch_live():
                 "viewers": int(v.get("viewers") or 0),
                 "opened_at": int(v.get("openedAt") or 0) or None,
                 "channel_id": cid,
-                "url": "https://chzzk.naver.com/live/" + cid,
+                "url": _chzzk_live_url(cid),
             }
         else:
             items[ent["key"]] = {"live": False}
@@ -534,8 +551,11 @@ def fetch_live():
             if c.get("liveCategoryValue"):
                 it["category"] = str(c.get("liveCategoryValue")).strip()[:40]
             if c.get("liveId"):
+                # liveId 는 방송 식별용(새 방송 감지)으로만 보관하고, 링크는 항상 channel_id 로 만든다.
                 it["live_id"] = str(c.get("liveId"))
-                it["url"] = "https://chzzk.naver.com/live/" + str(c.get("liveId"))
+            if c.get("channelId") and _CHZZK_CHANNEL_RE.match(str(c.get("channelId")).strip().lower()):
+                it["channel_id"] = str(c.get("channelId")).strip().lower()
+                it["url"] = _chzzk_live_url(it["channel_id"])
             it["live_thumbnail_url"] = img
             it["concurrent_count"] = int(c.get("concurrentUserCount") or it.get("viewers") or 0)
             if isinstance(c.get("tags"), list):
@@ -837,13 +857,17 @@ def _live_block(rows):
         if not isinstance(v, dict):
             continue
         if v.get("live"):
+            # 예전 캐시에 남아 있는 liveId 링크가 있어도 항상 32자리 channelId 로 다시 만든다.
+            cid = str(v.get("channel_id") or ent["chzzk"]).strip().lower()
+            if not _CHZZK_CHANNEL_RE.match(cid):
+                cid = str(ent["chzzk"]).strip().lower()
             items.append({
                 "key": ent["key"], "live": True,
                 "title": v.get("title") or "",
                 "category": v.get("category") or "",
                 "viewers": int(v.get("viewers") or 0),
                 "opened_at": v.get("opened_at") or None,
-                "url": v.get("url") or ("https://chzzk.naver.com/live/" + ent["chzzk"]),
+                "url": _chzzk_live_url(cid),
                 "live_id": v.get("live_id") or "",
                 "live_thumbnail_url": v.get("live_thumbnail_url") or None,
                 "concurrent_count": int(v.get("concurrent_count") or v.get("viewers") or 0),

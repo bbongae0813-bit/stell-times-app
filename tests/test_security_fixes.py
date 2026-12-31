@@ -255,5 +255,48 @@ class ChzzkPeriodTests(unittest.TestCase):
         self.assertEqual(len(app_mod._chzzk_for_period("year", now_ms)), 3)
 
 
+class ChzzkLiveUrlTests(unittest.TestCase):
+    """치지직 '치지직에서 보기' 링크는 방송 번호(liveId)가 아니라 32자리 channelId 를 쓴다."""
+    YUNI_CID = "45e71a76e949e16a34764deb962f9d9f"
+
+    def test_helper_uses_channel_id_only(self):
+        self.assertEqual(app_mod._chzzk_live_url(self.YUNI_CID),
+                         "https://chzzk.naver.com/live/" + self.YUNI_CID)
+        for bad in ("23057649", "", None, "xyz", "g" * 32, self.YUNI_CID + "0"):
+            self.assertEqual(app_mod._chzzk_live_url(bad), "", repr(bad))
+
+    def test_fetch_live_keeps_channel_url_when_detail_has_live_id(self):
+        import json as _json
+
+        class FakeBatch:
+            def json(self):
+                return {"yuni": {"live": True, "title": "방송", "category": "게임",
+                                 "viewers": 10, "openedAt": 1798694822000,
+                                 "channelId": "45e71a76e949e16a34764deb962f9d9f"}}
+
+        self_cid = self.YUNI_CID
+        detail = {"status": "OPEN", "liveId": 23057649, "channelId": self_cid,
+                  "liveTitle": "방송", "concurrentUserCount": 12}
+        with mock.patch.object(app_mod, "_get", return_value=FakeBatch()), \
+             mock.patch.object(app_mod, "_chzzk_live_detail", return_value=detail):
+            res = app_mod.fetch_live()
+        it = res["items"]["yuni"]
+        self.assertEqual(it["url"], "https://chzzk.naver.com/live/" + self.YUNI_CID)
+        self.assertEqual(it["live_id"], "23057649")
+        self.assertEqual(it["channel_id"], self_cid)
+
+    def test_live_block_rewrites_stale_liveid_url_from_cache(self):
+        import json as _json
+        cached = {"items": {"yuni": {"live": True, "title": "t", "category": "c", "viewers": 1,
+                                    "opened_at": 1, "channel_id": self.YUNI_CID,
+                                    "url": "https://chzzk.naver.com/live/23057649",
+                                    "live_id": "23057649"}}}
+        rows = {"live": {"payload": _json.dumps(cached)}}
+        out = app_mod._live_block(rows)
+        yuni = [i for i in out["items"] if i["key"] == "yuni"][0]
+        self.assertEqual(yuni["url"], "https://chzzk.naver.com/live/" + self.YUNI_CID)
+        self.assertEqual(yuni["live_id"], "23057649")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
