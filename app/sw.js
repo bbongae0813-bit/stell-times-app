@@ -84,10 +84,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* 페이지 이동: 네트워크 우선 → 실패하면 캐시된 껍데기 */
+  /* 페이지 이동: 네트워크 우선(브라우저 HTTP 캐시도 건너뛴다 — GitHub Pages 의 max-age=600 때문에
+     새로 배포한 껍데기가 늦게 보이는 일을 막는다) → 실패하면 캐시된 껍데기 */
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).then((res) => {
+      fetch(req, { cache: 'no-store' }).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(BASE, copy)).catch(() => {});
