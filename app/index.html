@@ -672,6 +672,45 @@ html.installtip .colophon{padding-bottom:calc(170px + env(safe-area-inset-bottom
   .it-btn,.it-close,.nbtn-install{transition:none !important}
   .it-btn:active,.nbtn-install:active{transform:none !important}
 }
+/* ── v1.2.2: PC 마우스 가로 넘기기 (휠·드래그·‹ › 화살표·얇은 스크롤바) ──────────
+   · 대상: overflow-x:auto 인 모든 가로 영역 — .rail(라이브 카드 레일) · .chiprow(필터·바로가기 칩 줄)
+   · v1.1.1 원칙 유지: backdrop-filter/blur 없음, transition 은 opacity·transform 만 사용.
+   · 터치 기기(@media hover:none)에서는 기존 손가락 스와이프 그대로 두고,
+     화살표 버튼·얇은 스크롤바·grab 커서는 PC(마우스)에서만 보인다. */
+.hs-wrap{position:relative;min-width:0}
+.hs-btn{
+  position:absolute;top:50%;z-index:6;width:34px;height:34px;border-radius:50%;
+  display:none;align-items:center;justify-content:center;transform:translateY(-50%);
+  background:var(--surface-flat);color:var(--ink);
+  border:1px solid var(--hairline-2);box-shadow:var(--shadow);
+  transition:opacity .15s ease, transform .15s ease;
+}
+.hs-prev{left:-10px}
+.hs-next{right:-10px}
+.hs-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hs-btn:active{transform:translateY(-50%) scale(.92)}
+.hs-btn[disabled]{opacity:0;pointer-events:none}
+.hs-wrap.hs-chip .hs-btn{width:30px;height:30px}
+.hs-wrap.hs-chip .hs-btn svg{width:16px;height:16px}
+.hs-wrap.hs-chip .hs-prev{left:-8px}
+.hs-wrap.hs-chip .hs-next{right:-8px}
+@media (hover:hover) and (pointer:fine){
+  .hs-wrap.hs-on .hs-btn{display:inline-flex}
+  .hs-scrollable{cursor:grab}
+  .hs-scrollable a,.hs-scrollable button,.hs-scrollable img{cursor:grab;-webkit-user-drag:none}
+  .hs-scrollable.is-dragging{scroll-snap-type:none !important;scroll-behavior:auto !important}
+  .hs-scrollable.is-dragging,.hs-scrollable.is-dragging *{cursor:grabbing !important}
+  html.hs-drag,html.hs-drag *{-webkit-user-select:none !important;user-select:none !important}
+  /* Windows WebView2 기본 굵은 막대 대신 다크 테마에 어울리는 6px 얇은 막대 */
+  .rail,.chiprow{scrollbar-width:thin;scrollbar-color:var(--hairline-2) transparent}
+  .rail::-webkit-scrollbar,.chiprow::-webkit-scrollbar{display:block;height:6px}
+  .rail::-webkit-scrollbar-track,.chiprow::-webkit-scrollbar-track{background:transparent}
+  .rail::-webkit-scrollbar-thumb,.chiprow::-webkit-scrollbar-thumb{background:var(--hairline-2);border-radius:999px}
+  .rail::-webkit-scrollbar-thumb:hover,.chiprow::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+}
+@media (prefers-reduced-motion: reduce){
+  .hs-btn{transition:none !important}
+}
 </style>
 </head>
 <body>
@@ -730,7 +769,7 @@ html.installtip .colophon{padding-bottom:calc(170px + env(safe-area-inset-bottom
 <footer class="colophon">
   <div class="wrap">
     <p class="foot-note">스텔 타임즈는 스텔라이브 팬이 만든 뉴스·방송 허브 앱이에요. <b>10분마다 자동 갱신 · 무료 GitHub 버전</b>이라 새 소식은 화면을 열거나 ‘새로고침’을 누를 때 바로 확인돼요. 안드로이드는 ‘앱 설치’, 아이폰은 공유(□↑) → ‘홈 화면에 추가’로 진짜 앱처럼 열 수 있어요.</p>
-    <p class="foot-src"><span class="foot-ver">v1.2.0</span>소스 · 스텔 DB(치지직 생방송) · teapawt(X) · YouTube RSS · 스텔라이브 공지 · 치지직 공개 API(프로필·방송 미리보기·클립) · YouTube 검색(키리누키)</p>
+    <p class="foot-src"><span class="foot-ver">v1.2.2</span>소스 · 스텔 DB(치지직 생방송) · teapawt(X) · YouTube RSS · 스텔라이브 공지 · 치지직 공개 API(프로필·방송 미리보기·클립) · YouTube 검색(키리누키)</p>
     <div class="foot-check">
       <span>마지막 확인 <b id="lastcheck">—</b></span>
       <button class="softbtn js-refresh" type="button" data-action="refresh"><svg class="ricon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.8 4.5v5.2h-5.2"/></svg><span class="rlabel">새로고침</span></button>
@@ -2236,6 +2275,7 @@ function renderView(){
   else html = viewFront();
   v.innerHTML = html;
   syncCountdown();
+  hsEnhance(v);   /* v1.2.2: 새로 그려진 가로 스크롤 영역에 휠·드래그·화살표 연결 */
 }
 
 /* D-DAY 카운트다운은 #ddayCount 가 화면에 있고 창이 보일 때만 1초마다 돌린다(평소엔 타이머 없음). */
@@ -2439,6 +2479,188 @@ function tickCountdown(){
   var ts = Number(el.getAttribute('data-ts'));
   if (!ts) return;
   el.textContent = fmtLeft(ts - Date.now());
+}
+
+/* ───────────────────── v1.2.2: PC 가로 스크롤 도우미 ─────────────────────
+   overflow-x:auto 인 모든 가로 영역(.rail 라이브 카드 레일 · .chiprow 필터/바로가기 칩 줄)을
+   PC 마우스로 편하게 옆으로 넘길 수 있게 한다.
+   1) 마우스 휠(deltaY) → 가로 스크롤. 그 방향으로 더 갈 곳이 있을 때만 preventDefault 하고,
+      끝에 닿으면 preventDefault 를 풀어 페이지 세로 스크롤로 자연스럽게 넘긴다.
+   2) 마우스 왼쪽 버튼 드래그 → 가로 스크롤. 6px 이상 움직였을 때만 click 캡처 단계에서 링크 클릭을 막는다.
+   3) PC(@media hover:hover + pointer:fine)에서만 보이는 ‹ › 화살표 버튼 — 한 칸/반 화면씩 smooth 스크롤.
+      끝에 닿은 쪽 화살표는 자동으로 흐려지며(disabled) 사라진다.
+   터치 기기의 스와이프는 브라우저 기본 동작을 그대로 둔다(pointerType !== 'mouse' 는 건드리지 않음). */
+var HS_SEL = '.rail, .chiprow';
+var HS_THRESHOLD = 6;   /* 이만큼(px) 이상 드래그해야 클릭과 구분한다 */
+var HS_LIST = [];
+var HS_RESIZE_RAF = 0;
+
+function hsMax(el){ return Math.max(0, el.scrollWidth - el.clientWidth); }
+function hsRaf(fn){
+  if (typeof window !== 'undefined' && window.requestAnimationFrame) return window.requestAnimationFrame(fn);
+  return setTimeout(fn, 16);
+}
+function hsStepWidth(el){
+  var w = el.clientWidth || 320;
+  var first = el.firstElementChild;
+  var cardW = first && first.getBoundingClientRect ? first.getBoundingClientRect().width : 0;
+  if (cardW > 0 && cardW < w * 0.9){
+    var per = Math.max(1, Math.floor(w / cardW));
+    return Math.max(cardW + 12, cardW * Math.max(1, Math.floor(per / 2)) + 12);
+  }
+  return Math.max(200, Math.round(w * 0.8));
+}
+function hsUpdate(el){
+  if (!el || !document.documentElement.contains(el)) return;
+  var max = hsMax(el);
+  var scrollable = max > 2;
+  el.classList.toggle('hs-scrollable', scrollable);
+  var wrap = el.parentNode;
+  if (!wrap || !wrap.classList || !wrap.classList.contains('hs-wrap')) return;
+  wrap.classList.toggle('hs-on', scrollable);
+  var prev = wrap.querySelector('.hs-prev');
+  var next = wrap.querySelector('.hs-next');
+  var atStart = el.scrollLeft <= 1;
+  var atEnd = el.scrollLeft >= max - 1;
+  if (prev) prev.disabled = !scrollable || atStart;
+  if (next) next.disabled = !scrollable || atEnd;
+}
+function hsSchedule(el){
+  if (el.__hsRaf) return;
+  el.__hsRaf = hsRaf(function(){ el.__hsRaf = 0; hsUpdate(el); });
+}
+function hsGo(el, dir){
+  var max = hsMax(el);
+  if (max <= 0) return;
+  var step = hsStepWidth(el);
+  var target = Math.max(0, Math.min(max, el.scrollLeft + dir * step));
+  var smooth = !prefersReducedMotion();
+  try {
+    if (typeof el.scrollTo === 'function') el.scrollTo({ left: target, top: el.scrollTop, behavior: smooth ? 'smooth' : 'auto' });
+    else el.scrollLeft = target;
+  } catch (e) { el.scrollLeft = target; }
+  hsSchedule(el);
+  setTimeout(function(){ hsUpdate(el); }, smooth ? 450 : 30);
+}
+function hsBindWheel(el){
+  el.addEventListener('wheel', function(e){
+    if (e.ctrlKey || e.metaKey) return;              /* 핀치 줌·브라우저 확대는 건드리지 않는다 */
+    var dx = e.deltaX || 0, dy = e.deltaY || 0;
+    if (!dy) return;                                  /* 가로 휠/트랙패드 가로 스와이프는 기본 가로 스크롤에 맡김 */
+    if (Math.abs(dx) > Math.abs(dy)) return;
+    var max = hsMax(el);
+    if (max <= 0) return;
+    var unit = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? el.clientWidth : 1);
+    var delta = dy * unit;
+    var room = delta > 0 ? (max - el.scrollLeft) : el.scrollLeft;
+    if (room <= 0.5) return;                          /* 끝에 닿았으면 페이지 세로 스크롤로 넘긴다 */
+    e.preventDefault();
+    el.scrollLeft = el.scrollLeft + delta;
+    hsSchedule(el);
+  }, { passive: false });
+}
+function hsBindDrag(el){
+  var drag = null;
+  function onMove(e){
+    if (!drag || (drag.id != null && e.pointerId !== drag.id)) return;
+    var dx = e.clientX - drag.x;
+    if (!drag.moved){
+      if (Math.abs(dx) < HS_THRESHOLD) return;
+      drag.moved = true;
+      drag.left = el.scrollLeft;
+      el.classList.add('is-dragging');
+      document.documentElement.classList.add('hs-drag');
+      try { var sel = window.getSelection && window.getSelection(); if (sel && sel.removeAllRanges) sel.removeAllRanges(); } catch (err) {}
+    }
+    if (e.cancelable) e.preventDefault();
+    el.scrollLeft = drag.left - dx;
+    hsSchedule(el);
+  }
+  function endDrag(e){
+    if (!drag) return;
+    if (e && e.pointerId != null && drag.id != null && e.pointerId !== drag.id) return;
+    var moved = drag.moved;
+    drag = null;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onEnd, true);
+    window.removeEventListener('pointercancel', onEnd, true);
+    window.removeEventListener('blur', onBlur);
+    if (!moved) return;
+    el.__hsClickBlock = true;       /* 드래그 직후 올라오는 click 한 번만 막는다 */
+    setTimeout(function(){ el.__hsClickBlock = false; }, 60);
+    el.classList.remove('is-dragging');
+    document.documentElement.classList.remove('hs-drag');
+    hsUpdate(el);
+  }
+  function onEnd(e){ endDrag(e); }
+  function onBlur(){ endDrag(null); }
+  el.addEventListener('pointerdown', function(e){
+    if (e.pointerType && e.pointerType !== 'mouse') return;   /* 터치·펜은 기본 스와이프 유지 */
+    if (e.button !== 0) return;
+    if (hsMax(el) <= 0) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: el.scrollLeft, moved: false };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onEnd, true);
+    window.addEventListener('pointercancel', onEnd, true);
+    window.addEventListener('blur', onBlur);
+  });
+  /* 링크·이미지의 브라우저 기본 드래그(고스트 이미지)가 가로 드래그를 가로채지 않게 */
+  el.addEventListener('dragstart', function(e){
+    if (drag || el.classList.contains('is-dragging')) e.preventDefault();
+  });
+  /* 캡처 단계 click: 6px 이상 드래그한 직후의 링크·칩 클릭만 취소 */
+  el.addEventListener('click', function(e){
+    if (el.__hsClickBlock){
+      el.__hsClickBlock = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+}
+function hsEnhanceEl(el){
+  if (!el || el.getAttribute('data-hs') === '1') return;
+  el.setAttribute('data-hs', '1');
+  var wrap = document.createElement('div');
+  wrap.className = 'hs-wrap' + (el.classList.contains('chiprow') ? ' hs-chip' : ' hs-rail');
+  el.parentNode.insertBefore(wrap, el);
+  wrap.appendChild(el);
+  function arrow(dir, label){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hs-btn ' + (dir < 0 ? 'hs-prev' : 'hs-next');
+    b.setAttribute('aria-label', label);
+    b.disabled = true;
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (dir < 0 ? 'M14.5 6l-6 6 6 6' : 'M9.5 6l6 6-6 6') + '"/></svg>';
+    b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); hsGo(el, dir); });
+    return b;
+  }
+  wrap.appendChild(arrow(-1, '왼쪽으로 넘기기'));
+  wrap.appendChild(arrow(1, '오른쪽으로 넘기기'));
+  hsBindWheel(el);
+  hsBindDrag(el);
+  el.addEventListener('scroll', function(){ hsSchedule(el); }, { passive: true });
+  HS_LIST.push(el);
+  hsUpdate(el);
+}
+function hsEnhance(root){
+  if (!root || !root.querySelectorAll) return;
+  /* innerHTML 로 다시 그려져 화면에서 사라진 예전 컨테이너는 목록에서 정리 */
+  for (var i = HS_LIST.length - 1; i >= 0; i--){
+    if (!document.documentElement.contains(HS_LIST[i])) HS_LIST.splice(i, 1);
+  }
+  var found = root.querySelectorAll(HS_SEL);
+  for (var j = 0; j < found.length; j++) hsEnhanceEl(found[j]);
+}
+function hsRefreshAll(){
+  for (var i = 0; i < HS_LIST.length; i++) hsUpdate(HS_LIST[i]);
+}
+if (typeof window !== 'undefined' && window.addEventListener){
+  window.addEventListener('resize', function(){
+    if (HS_RESIZE_RAF) return;
+    HS_RESIZE_RAF = hsRaf(function(){ HS_RESIZE_RAF = 0; hsRefreshAll(); });
+  });
+  window.addEventListener('load', hsRefreshAll);
+  try { if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(hsRefreshAll); } catch (e) {}
 }
 
 /* ───────────────────────────── 시작 ───────────────────────────── */
