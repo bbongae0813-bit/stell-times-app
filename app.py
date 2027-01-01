@@ -32,7 +32,7 @@ import requests
 from flask import Flask, Response, abort, jsonify, request, send_from_directory, stream_with_context
 from werkzeug.exceptions import HTTPException
 
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.2.2"
 
 def _is_frozen():
     """PyInstaller 등으로 묶인 단독 실행 파일 안에서 도는지."""

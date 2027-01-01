@@ -3,8 +3,9 @@
    - /api/* 요청은 절대 가로채지 않고 항상 네트워크로 통과시킨다(생방송 현황은 늘 최신).
    - 페이지 이동은 네트워크 우선, 네트워크가 없을 때만 캐시된 껍데기를 보여 준다.
    - v1.2.0: 알림 클릭(notificationclick)을 처리해 앱 창을 포커스하거나 해당 주소를 연다.
-   - 모바일(iOS·안드로이드) PWA: 껍데기·아이콘·manifest 를 v5 캐시에 담아 홈 화면 앱의 첫 화면을 빠르게 연다. */
-const CACHE = 'stell-times-shell-v5';
+   - v1.2.2: PC 가로 넘기기(휠·드래그·화살표) 껍데기를 새 캐시 v6 로 받도록 캐시 이름을 올린다.
+   - 모바일(iOS·안드로이드) PWA: 껍데기·아이콘·manifest 를 v6 캐시에 담아 홈 화면 앱의 첫 화면을 빠르게 연다. */
+const CACHE = 'stell-times-shell-v6';
 const SHELL = [
   '/',
   '/manifest.json',

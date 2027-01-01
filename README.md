@@ -10,17 +10,22 @@
 
 - **라이브 주소**: <https://bbongae0813-bit.github.io/stell-times-app/app/>
 - `scripts/export_static_feed.py` — 기존 `app.py` 의 수집 함수를 그대로 재사용해 `mobile-site/data/load.json` · `live.json` · `clips-now|day|week|year.json` 을 만듭니다(`static_mode: true`, 이미지는 프록시 없이 공개 CDN 주소 그대로, `?type=w160`/`?type=w480` 유지).
-- `scripts/build_mobile_site.py` — 루트 `index.html` 을 복사해 `/api/*` → `./data/*.json`, `/api/img` → 원본 CDN 주소로 바꾼 모바일용 `mobile-site/` 를 만듭니다. `mobile/manifest.json`(`start_url/scope: /stell-times-app/app/`) · `mobile/sw.js`(캐시 `stell-times-mobile-v1`, 데이터 JSON 은 항상 네트워크 우선) 템플릿을 씁니다.
+- `scripts/build_mobile_site.py` — 루트 `index.html` 을 복사해 `/api/*` → `./data/*.json`, `/api/img` → 원본 CDN 주소로 바꾼 모바일용 `mobile-site/` 를 만듭니다. `mobile/manifest.json`(`start_url/scope: /stell-times-app/app/`) · `mobile/sw.js`(캐시 `stell-times-mobile-v4`, 데이터 JSON 은 항상 네트워크 우선) 템플릿을 씁니다.
 - `android/` — `kr.stelltimes.app` 안드로이드 웹뷰 래퍼(Java, 외부 링크는 시스템 브라우저/해당 앱으로). `android/build-android-apk.workflow.yml` 을 `.github/workflows/build-android-apk.yml` 로 복사하면 Actions가 `StellTimes-1.2.0.apk`(debug 서명, 바로 설치 가능)를 만들어 줍니다.
 - `mobile/update-mobile-data.workflow.yml` — `.github/workflows/update-mobile-data.yml` 로 복사하면 매 10분마다 `gh-pages` 의 `app/data/*.json` 만 커밋·푸시합니다(랜딩과 앱 껍데기는 그대로).
 - 직접 갱신: `python scripts/build_mobile_site.py && python scripts/export_static_feed.py --out mobile-site/data` 후 `mobile-site/` 를 gh-pages `app/` 로 복사.
+
+## v1.2.2 PC 가로 넘기기 — NEW
+
+- **PC 마우스로 옆으로 넘기기** — `.rail`(라이브 카드 레일)과 `.chiprow`(필터·바로가기 칩 줄) 위에서 마우스 휠을 굴리면 좌우로 스크롤되고, 끝에 닿으면 페이지 세로 스크롤로 자연스럽게 넘어갑니다. 마우스 왼쪽 버튼을 잡고 6px 이상 끌어도 넘어가며(드래그 직후의 링크 클릭만 차단), PC에서는 양쪽 ‹ › 화살표 버튼과 6px 얇은 스크롤바가 나타납니다. 터치 기기의 손가락 스와이프는 그대로입니다.
+- 버전 `1.2.2` · `sw.js` 캐시 `stell-times-shell-v6` · 모바일 `sw.js` 캐시 `stell-times-mobile-v4`.
 
 ## v1.2.0 모바일(안드로이드·아이폰) PWA 지원 — 새로 추가
 
 - **모바일 PWA 최적화** — `viewport-fit=cover` + iOS Safari PWA 메타(`apple-mobile-web-app-capable`, `status-bar-style: black-translucent`, `apple-mobile-web-app-title: 스텔 타임즈`, `apple-touch-icon` 180×180, `theme-color`). 노치·홈바 대응 `env(safe-area-inset-top/bottom/left/right)`, `100dvh`(구형 브라우저는 `100vh` 폴백), 가로 넘침 방지(`overflow-x: clip`). 알림 설정 시트의 닫기·스위치·카테고리 버튼을 44px 터치 영역으로 키웠어요.
 - **앱으로 설치 안내** — 안드로이드 크롬·삼성인터넷·엣지의 `beforeinstallprompt`를 붙잡아 화면 아래 1줄 안내 바와 알림 설정 시트의 **📱 앱 설치** 버튼으로 설치 창을 띄웁니다. 아이폰(사파리 등)은 설치 창을 코드로 띄울 수 없어 **“공유(□↑) → 홈 화면에 추가”** 안내를 보여 줍니다. 닫으면 `localStorage`(`stell:install`)에 기억해 다시 조르지 않고, 이미 홈 화면 앱(standalone)으로 열면 안내하지 않아요.
 - **`manifest.json`** — `orientation: portrait`, `lang: ko`, `start_url/scope: /`, `display: standalone`, 192·512 `any` + `maskable` 아이콘(실제 파일 확인).
-- **`sw.js`** — 캐시 `stell-times-shell-v5`(껍데기·manifest·아이콘 캐시, `/api/*`는 항상 네트워크), `notificationclick` 유지.
+- **`sw.js`** — 캐시 `stell-times-shell-v6`(껍데기·manifest·아이콘 캐시, `/api/*`는 항상 네트워크), `notificationclick` 유지.
 - **Render 원클릭 배포** — <https://render.com/deploy?repo=https://github.com/bbongae0813-bit/stell-times-app> (Blueprint, 무료 플랜, `PORT` 바인딩, `gunicorn --timeout 60`, `healthCheckPath: /api/health`, 쓰기 가능한 `STELL_DATA_DIR=/tmp/stell-times`). `app.py`는 `DATA_DIR`과 `STELL_DATA_DIR` 둘 다 읽습니다(PC 실행 방식은 그대로).
 - v1.1.1 램·CPU 최적화(합성 전용 애니메이션, `backdrop-filter` 없음)와 v1.2.0 알림·진동 기능은 그대로 유지합니다.
 
@@ -30,7 +35,7 @@
 - **알림 + 진동 + 알림음** — 모바일 PWA·안드로이드에서는 `navigator.vibrate([120, 60, 120])` 진동과 서비스 워커 `showNotification`(vibrate·tag·data.url, 알림 클릭 시 앱 창 포커스 또는 해당 주소 열기)을 사용합니다. PC(`StellTimes.exe`·WebView2)는 진동 모터가 없어 **Web Audio 짧은 차임**(외부 파일 없는 오실레이터 두 음) + **상단 배너**(진동 ON이면 미세 shake, `prefers-reduced-motion` 존중) + 시스템 알림(권한 허용 시)으로 대신합니다.
 - **알림 설정 패널(헤더 벨 아이콘)** — 전체 알림 ON/OFF(켤 때 시스템 알림 권한 요청), 받을 소식 토글(생방송 시작 · 공식 공지 · 유튜브 · X), **관심 멤버만 받기**, 진동 ON/OFF, 알림음 ON/OFF, **🔔 테스트 알림** 버튼. 설정은 `localStorage`(`stell:notif`)에 저장됩니다.
 - 창이 숨겨진 동안에는 60초 폴링 타이머도 같이 멈춰 v1.1.1의 유휴 CPU·램 최적화를 그대로 유지합니다.
-- `sw.js` 캐시 `stell-times-shell-v5` + `notificationclick` 핸들러.
+- `sw.js` 캐시 `stell-times-shell-v6` + `notificationclick` 핸들러.
 
 ## v1.1.1 최적화 (램·CPU 절감)
 
