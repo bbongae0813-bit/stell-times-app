@@ -10,7 +10,7 @@
   4) PC(@media hover:hover + pointer:fine) 전용 ‹ › 화살표 버튼 + smooth 스크롤 + 끝에서 disabled
   5) PC 전용 얇은(6px) 스크롤바 + v1.1.1 원칙(새 CSS 에 backdrop-filter/blur 없음) 유지
   6) 모바일 웹앱(mobile-site)이 최신 index.html 로 재빌드되어 같은 기능을 갖는다
-  7) 버전·캐시(v1.2.2 / stell-times-shell-v6 / stell-times-mobile-v4) 및 기존 보안·다크고정·12시간제 유지
+  7) 버전·캐시(v1.2.2 / stell-times-shell-v6 / stell-times-mobile-v5) 및 기존 보안·다크고정·12시간제 유지
 """
 import os
 import re
@@ -191,8 +191,8 @@ class PcHorizontalScrollTests(unittest.TestCase):
         self.assertIn('Version="1.2.2"', wxs)
         self.assertNotIn('Version="1.2.1"', wxs)
         self.assertIn("const CACHE = 'stell-times-shell-v6';", _read(os.path.join(REPO_ROOT, "sw.js")))
-        self.assertIn("const CACHE = 'stell-times-mobile-v4';", _read(os.path.join(REPO_ROOT, "mobile", "sw.js")))
-        self.assertIn("const CACHE = 'stell-times-mobile-v4';", _read(os.path.join(REPO_ROOT, "mobile-site", "sw.js")))
+        self.assertIn("const CACHE = 'stell-times-mobile-v5';", _read(os.path.join(REPO_ROOT, "mobile", "sw.js")))
+        self.assertIn("const CACHE = 'stell-times-mobile-v5';", _read(os.path.join(REPO_ROOT, "mobile-site", "sw.js")))
         self.assertIn('<span class="foot-ver">v1.2.2</span>', self.index)
 
     def test_mobile_dark_lock_and_chzzk_channelid_and_12h_preserved(self):

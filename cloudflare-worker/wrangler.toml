@@ -1,0 +1,42 @@
+# 스텔 타임즈 — Cloudflare Worker (실시간 라이브 조회 + Web Push) 배포 설정
+#
+# 방법 1) Cloudflare 대시보드에서 만들기 (추천 — 명령어 필요 없음)
+#   1. Worker 를 만들고 worker.js 전체를 붙여 넣는다.
+#   2. Workers & Pages → KV → Create namespace 로 만든 뒤,
+#      Worker → Settings → Bindings → Add → KV namespace,
+#      Variable name = STELL_KV, KV namespace = 방금 만든 것.
+#   3. Settings → Variables and Secrets 에 아래 세 개를 등록한다.
+#      VAPID_PUBLIC_KEY  (Text)    · generate_vapid.py 출력값
+#      VAPID_PRIVATE_KEY (Secret)  · generate_vapid.py 출력값 — 공개 저장소 커밋 금지!
+#      VAPID_SUBJECT     (Text)    · mailto:내메일@example.com 또는 https://내주소
+#   4. Settings → Trigger Events → Cron Triggers → Add Cron Trigger → "*/2 * * * *"
+#
+# 방법 2) wrangler 로 올리기
+#   npm i -g wrangler
+#   wrangler login
+#   wrangler kv namespace create STELL_KV          # → id 를 아래 주석 해제 후 붙여 넣기
+#   wrangler secret put VAPID_PRIVATE_KEY
+#   wrangler secret put VAPID_SUBJECT
+#   wrangler deploy
+
+name = "stell-times-push"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# 공개키는 비밀값이 아니므로 [vars] 에 넣어도 되지만, 대시보드에서 Secret/Text 로 넣는 것을 권장한다.
+[vars]
+# VAPID_PUBLIC_KEY = "generate_vapid.py 로 만든 공개키를 여기에 (또는 대시보드 Variables 에서)"
+# VAPID_SUBJECT = "mailto:your-email@example.com"
+
+[triggers]
+crons = ["*/2 * * * *"]   # 2분마다 16개 채널 확인 → 새 생방송이면 Web Push 발송
+
+# wrangler 로 KV 를 연결할 때만 아래 주석을 풀고 id 를 채운다.
+# (대시보드에서 Binding 을 추가했다면 이 파일은 필요 없다.)
+# [[kv_namespaces]]
+# binding = "STELL_KV"
+# id = "<Cloudflare KV 네임스페이스 ID>"
+
+# 무료 한도(2026 기준): Workers 100,000 요청/일 · Cron 5개까지 · KV 읽기 100,000/일 · 쓰기 1,000/일
+# 2분 Cron 은 하루 720회, 채널 16개 조회는 하루 약 11,520회로 무료 한도 안에서 넉넉히 돌아간다.
+# (라이브 상태 캐시는 isolate 메모리에만 20초 두므로 KV 쓰기를 아끼고, last_live_state 는 Cron 때만 쓴다.)

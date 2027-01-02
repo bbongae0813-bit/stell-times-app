@@ -10,7 +10,8 @@
 
 - **라이브 주소**: <https://bbongae0813-bit.github.io/stell-times-app/app/>
 - `scripts/export_static_feed.py` — 기존 `app.py` 의 수집 함수를 그대로 재사용해 `mobile-site/data/load.json` · `live.json` · `clips-now|day|week|year.json` 을 만듭니다(`static_mode: true`, 이미지는 프록시 없이 공개 CDN 주소 그대로, `?type=w160`/`?type=w480` 유지).
-- `scripts/build_mobile_site.py` — 루트 `index.html` 을 복사해 `/api/*` → `./data/*.json`, `/api/img` → 원본 CDN 주소로 바꾼 모바일용 `mobile-site/` 를 만듭니다. `mobile/manifest.json`(`start_url/scope: /stell-times-app/app/`) · `mobile/sw.js`(캐시 `stell-times-mobile-v4`, 데이터 JSON 은 항상 네트워크 우선) 템플릿을 씁니다.
+- `scripts/build_mobile_site.py` — 루트 `index.html` 을 복사해 `/api/*` → `./data/*.json`, `/api/img` → 원본 CDN 주소로 바꾼 모바일용 `mobile-site/` 를 만듭니다. `mobile/manifest.json`(`start_url/scope: /stell-times-app/app/`) · `mobile/sw.js`(캐시 `stell-times-mobile-v5`, 데이터 JSON 은 항상 네트워크 우선, `push` 백그라운드 알림) 템플릿을 씁니다. 상단 `PUSH_API_BASE` 기본값은 `""`(기존 정적 모드 그대로)이고, Cloudflare Worker 주소를 넣으면 실시간 `/api/live` 조회와 백그라운드 푸시가 켜집니다.
+- `cloudflare-worker/` — 무료 Cloudflare Workers + KV + Cron(2분)으로 **실시간 라이브 조회(1~2초)** 와 **화면을 꺼도 오는 Web Push 알림+진동**을 제공하는 Worker(`worker.js` · `wrangler.toml` · `generate_vapid.py` · 초보자용 `README.md`). VAPID 비공개키는 공개 저장소에 커밋하지 마세요.
 - `android/` — `kr.stelltimes.app` 안드로이드 웹뷰 래퍼(Java, 외부 링크는 시스템 브라우저/해당 앱으로). `android/build-android-apk.workflow.yml` 을 `.github/workflows/build-android-apk.yml` 로 복사하면 Actions가 `StellTimes-1.2.0.apk`(debug 서명, 바로 설치 가능)를 만들어 줍니다.
 - `mobile/update-mobile-data.workflow.yml` — `.github/workflows/update-mobile-data.yml` 로 복사하면 매 10분마다 `gh-pages` 의 `app/data/*.json` 만 커밋·푸시합니다(랜딩과 앱 껍데기는 그대로).
 - 직접 갱신: `python scripts/build_mobile_site.py && python scripts/export_static_feed.py --out mobile-site/data` 후 `mobile-site/` 를 gh-pages `app/` 로 복사.
@@ -18,7 +19,13 @@
 ## v1.2.2 PC 가로 넘기기 — NEW
 
 - **PC 마우스로 옆으로 넘기기** — `.rail`(라이브 카드 레일)과 `.chiprow`(필터·바로가기 칩 줄) 위에서 마우스 휠을 굴리면 좌우로 스크롤되고, 끝에 닿으면 페이지 세로 스크롤로 자연스럽게 넘어갑니다. 마우스 왼쪽 버튼을 잡고 6px 이상 끌어도 넘어가며(드래그 직후의 링크 클릭만 차단), PC에서는 양쪽 ‹ › 화살표 버튼과 6px 얇은 스크롤바가 나타납니다. 터치 기기의 손가락 스와이프는 그대로입니다.
-- 버전 `1.2.2` · `sw.js` 캐시 `stell-times-shell-v6` · 모바일 `sw.js` 캐시 `stell-times-mobile-v4`.
+- 버전 `1.2.2` · `sw.js` 캐시 `stell-times-shell-v6` · 모바일 `sw.js` 캐시 `stell-times-mobile-v5`.
+
+## 🔔 백그라운드 푸시(Cloudflare Workers + Web Push) — 모바일 웹앱
+
+- **실시간 라이브 조회** — 모바일 앱에 `PUSH_API_BASE` Worker 주소를 넣으면 앱을 열 때·보이는 동안 15초마다 Worker `GET /api/live` 를 먼저 불러 16개 채널의 방송 상태를 1~2초 안에 반영합니다(실패하면 기존 `data/live.json` 으로 자동 폴백).
+- **화면을 꺼도 오는 알림 + 진동** — 알림 설정 시트의 **백그라운드 푸시(화면 꺼도 알림)** 토글을 켜면 `pushManager.subscribe` → `POST /api/subscribe` 로 구독을 저장하고, Worker Cron(`*/2 * * * *`)이 새로 방송을 켠 멤버를 찾아 Web Push(VAPID ES256 + `aes128gcm`)로 알립니다. **🔔 테스트 푸시** 버튼으로 바로 확인할 수 있어요.
+- **설정은 `cloudflare-worker/README.md`** — Cloudflare 무료 가입 → Worker 생성·`worker.js` 붙여 넣기 → KV `STELL_KV` 연결 → `VAPID_PUBLIC_KEY`·`VAPID_PRIVATE_KEY`·`VAPID_SUBJECT` 등록 → Cron `*/2 * * * *` → Worker 주소를 피클에게 알려주기. (비공개키는 절대 커밋 금지)
 
 ## v1.2.0 모바일(안드로이드·아이폰) PWA 지원 — 새로 추가
 
