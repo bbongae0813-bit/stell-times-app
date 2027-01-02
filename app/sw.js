@@ -1,9 +1,10 @@
-/* 스텔 타임즈 모바일(정적 GitHub Pages) 서비스 워커 — 캐시 stell-times-mobile-v4
+/* 스텔 타임즈 모바일(정적 GitHub Pages) 서비스 워커 — 캐시 stell-times-mobile-v5
    - 앱 껍데기(HTML · manifest · 아이콘)만 캐시한다.
    - ./data/*.json (load · live · clips-*) 은 항상 네트워크 우선: GitHub Pages 가 10분마다 새로 올린
      최신 JSON 을 받고, 오프라인일 때만 마지막으로 받아 둔 사본을 보여 준다.
-   - notificationclick 유지: 알림을 누르면 열린 앱 창을 앞으로 가져오거나 알림의 주소를 연다. */
-const CACHE = 'stell-times-mobile-v4';
+   - push: Cloudflare Worker 가 보낸 Web Push(JSON payload)를 받아 시스템 알림 + 진동을 띄운다.
+   - notificationclick: 알림을 누르면 열린 앱 창을 앞으로 가져오거나 알림의 주소를 연다. */
+const CACHE = 'stell-times-mobile-v5';
 const BASE = new URL('./', self.location.href).href;   /* .../stell-times-app/app/ */
 const SHELL = [
   './',
@@ -33,6 +34,38 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/* 백그라운드 푸시: Cloudflare Worker → Web Push(aes128gcm) → 여기로 JSON payload 가 온다.
+   { title, body, url, tag, icon, badge, tab, vibrate }
+   · 폰이 잠겨 있거나 화면이 꺼져 있어도 이 이벤트가 깨어나 알림 + 진동을 띄운다. */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    if (event.data) {
+      try { data = event.data.json(); } catch (e) { data = { body: event.data.text() }; }
+    }
+  } catch (e) { data = {}; }
+  if (!data || typeof data !== 'object') data = {};
+
+  const title = String(data.title || '스텔 타임즈');
+  const fallbackIcon = new URL('./icons/icon-192.png', BASE).href;
+  const icon = (data.icon && /^https?:\/\//i.test(String(data.icon))) ? String(data.icon) : fallbackIcon;
+  const badge = (data.badge && /^https?:\/\//i.test(String(data.badge))) ? String(data.badge) : icon;
+  const vibrate = Array.isArray(data.vibrate) ? data.vibrate : [120, 60, 120];
+  const opts = {
+    body: String(data.body || ''),
+    tag: String(data.tag || 'stell-push'),
+    renotify: true,
+    icon: icon,
+    badge: badge,
+    vibrate: vibrate,
+    data: {
+      url: String(data.url || BASE),
+      tab: String(data.tab || 'live')
+    }
+  };
+  event.waitUntil(self.registration.showNotification(title, opts));
+});
+
 /* 알림 클릭: 이미 열린 앱 창이 있으면 그 창을 앞으로 가져오고,
    없으면 알림에 담긴 주소(없으면 앱 첫 화면)를 새 창에서 연다. */
 self.addEventListener('notificationclick', (event) => {
@@ -45,8 +78,8 @@ self.addEventListener('notificationclick', (event) => {
       for (const c of list) {
         try {
           if (new URL(c.url).origin === self.location.origin && new URL(c.url).pathname.indexOf(new URL(BASE).pathname) === 0) {
-            if (data.tab && c.postMessage) {
-              try { c.postMessage({ type: 'stell:notif-click', tab: data.tab, url: data.url || '' }); } catch (e) {}
+            if (c.postMessage) {
+              try { c.postMessage({ type: 'stell:notif-click', tab: data.tab || '', url: data.url || '' }); } catch (e) {}
             }
             return c.focus().then((f) => f || c).catch(() => c);
           }
